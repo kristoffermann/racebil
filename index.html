@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tiedemanns Grand Prix</title>
-<meta name="description" content="Et 3D formelbilspill i nettleseren. Du kjører en formelbil med tastaturet rundt en oppdiktet bane, setter rundetider og kjører kvalifisering i tre runder (Q1, Q2, Q3) mot oppdiktede lag og førere for å avgjøre startgriden. Tre baner, tidsprøve med spøkelsesbil, quick race mot datastyrte biler, online løp med venner, drift og en felles poengtavle. Racingspill i Formel 1-stil med kamera bak bilen, minikart og fartsmåler.">
+<meta name="description" content="Et 3D formelbilspill i nettleseren. Du kjører en formelbil med tastaturet rundt en oppdiktet bane, setter rundetider mot oppdiktede lag og førere. Seks baner, tidsprøve med spøkelsesbil, quick race mot datastyrte biler, online løp med venner, og en felles poengtavle. Racingspill i Formel 1-stil med kamera bak bilen, minikart og fartsmåler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
@@ -211,7 +211,6 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 <div id="trkPick" class="tp"><div class="tpIn"><div class="tpH"><button id="tpBack">‹ Tilbake</button><h2 id="tpMode">Velg bane</h2></div><p class="note" style="margin:0 0 10px">Velg bane</p><div class="tcs" id="tracks"></div><p class="note" id="trackinfo" style="display:none"></p></div></div>
 <div class="cards" id="modes">
 <button class="mc" data-m="race"><i data-shot="race"></i><span class="t"><b>Quick race</b><small>3 runder mot 9 biler</small></span></button>
-<button class="mc" data-m="quali"><i data-shot="quali"></i><span class="t"><b>Kvalifisering</b><small>Q1 · Q2 · Q3</small></span></button>
 <button class="mc" data-m="tt"><i data-shot="tt"></i><span class="t"><b>Tidsprøve</b><small>Slå spøkelsesbilen din</small></span></button>
 <button class="mc" data-m="online"><i data-shot="online"></i><span class="tag">Med venner</span><span class="t"><b>Online løp</b><small>Alle starter samtidig</small></span></button>
 <button class="mc sel" data-m="practice"><i data-shot="practice"></i><span class="t"><b>Fri trening</b><small>Kjør fritt og lær banen</small></span></button>
@@ -1485,7 +1484,7 @@ function shotsRun(list){
  renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);
  for(const el of document.querySelectorAll('[data-shot]'))if(SHOT[el.dataset.shot])el.style.backgroundImage='url('+SHOT[el.dataset.shot]+')';
  if(SHOT.garage)$('garageShot').style.backgroundImage='url('+SHOT.garage+')'}
-function menuShots(force){if(!force&&shotTrack===trackIdx)return;shotTrack=trackIdx;setTimeout(()=>shotsRun(['race','quali','tt','online','practice']),30)}
+function menuShots(force){if(!force&&shotTrack===trackIdx)return;shotTrack=trackIdx;setTimeout(()=>shotsRun(['race','tt','online','practice']),30)}
 function garageShot(){if(shotCol===myCol*2+myDrv)return;shotCol=myCol*2+myDrv;shotsRun(['garage'])}
 function meLabel(){$('meName').textContent=myName();$('meCol').style.background=TEAMS[myCol].c;$('teamName').textContent=TEAMS[myCol].n+' · '+DRV[myCol][myDrv][0]+' ('+DRV[myCol][myDrv][2]+')';$('carNr').textContent='#'+DRV[myCol][myDrv][1]}
 $('nick').addEventListener('input',meLabel);
