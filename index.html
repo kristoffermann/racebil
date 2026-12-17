@@ -346,7 +346,8 @@ const MT={caps:[]};
  const gS=mkG(true),gP=mkG(false);const m=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});MT.m=m;MT.mts=[];
  MT.apply=th=>{for(const q of MT.mts)q.geometry=th.snow?gS:gP;m.color.set(th.snow?0xffffff:th.mtn).convertSRGBToLinear()};
  for(let i=0;i<40;i++){const a=i/40*Math.PI*2,r=1900+Math.sin(i*7.3)*300,h=300+Math.abs(Math.sin(i*3.1))*500,w=320+Math.abs(Math.cos(i*5.7))*240;
-  const mt=new THREE.Mesh(gS,m);mt.scale.set(w,h,w);mt.rotation.y=i;mt.position.set(Math.cos(a)*r+300,h/2,Math.sin(a)*r+450);scene.add(mt);MT.mts.push(mt)}
+  const mt=new THREE.Mesh(gS,m);mt.scale.set(w,h,w);mt.rotation.y=i;mt.position.set(Math.cos(a)*r+300,h/2,Math.sin(a)*r+450);mt.userData.mp=[a,Math.sin(i*7.3)*300,w];scene.add(mt);MT.mts.push(mt)}
+ MT.place=(cx,cz,R)=>{for(const q of MT.mts){const[a,dr,w]=q.userData.mp,r=R+650+w*.6+dr;q.position.x=cx+Math.cos(a)*r;q.position.z=cz+Math.sin(a)*r}};
  const cm=MT.cm2=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x8899aa,fog:false}),cg=new THREE.SphereGeometry(1,10,8);
  for(let i=0;i<22;i++){const grp=new THREE.Group(),a=i*2.4,r=900+(i*137)%1200;grp.position.set(Math.cos(a)*r+300,380+(i*53)%200,Math.sin(a)*r+450);
   for(let j=0;j<5;j++){const b=new THREE.Mesh(cg,cm);const s=40+((i+j)*31)%50;b.scale.set(s*1.6,s*.55,s);b.position.set(j*55-110,((j*17)%3)*8,((j*29)%5)*12);grp.add(b)}grp.visible=false;scene.add(grp)}}
@@ -358,7 +359,14 @@ const TRACKS=[
  {n:'Havnebyen',d:'Gatebane med 90-graders svinger og chicane',hw:7,wall:5,gravel:false,theme:'city',
   cp:[[0,0],[360,0],[380,4],[388,20],[388,120],[384,136],[370,144],[340,146],[326,154],[322,170],[330,186],[346,192],[520,194],[540,200],[548,218],[548,300],[536,316],[520,320],[480,320],[462,321],[452,329],[440,334],[420,335],[260,334],[240,326],[232,310],[232,270],[224,256],[210,252],[110,252],[94,262],[84,278],[70,286],[-20,286],[-40,280],[-50,264],[-50,30],[-42,10],[-26,2]]},
  {n:'Solvika',d:'Lange rettstrekker, tunge bremsesoner og høy fart',hw:8,wall:16,gravel:true,theme:'desert',
-  cp:[[0,0],[600,0],[630,6],[646,24],[644,46],[628,58],[606,60],[560,64],[520,90],[500,130],[520,170],[560,200],[600,240],[610,290],[590,330],[550,350],[300,360],[270,370],[262,388],[250,398],[230,400],[0,400],[-120,380],[-200,330],[-240,260],[-250,180],[-230,110],[-180,60],[-110,20],[-50,4]]}];
+  cp:[[0,0],[600,0],[630,6],[646,24],[644,46],[628,58],[606,60],[560,64],[520,90],[500,130],[520,170],[560,200],[600,240],[610,290],[590,330],[550,350],[300,360],[270,370],[262,388],[250,398],[230,400],[0,400],[-120,380],[-200,330],[-240,260],[-250,180],[-230,110],[-180,60],[-110,20],[-50,4]]},
+ {n:'Monza',d:'Etter Monza i Italia: høy fart, chicaner og Parabolica',hw:7.5,wall:14,gravel:true,theme:'park',real:1,
+  cp:[[0,0],[702,0],[736,0],[747,9],[760,12],[774,5],[796,4],[871,24],[932,70],[964,135],[972,216],[973,251],[984,265],[984,284],[973,297],[973,321],[975,362],[963,394],[937,410],[894,418],[864,435],[837,462],[756,478],[594,486],[459,481],[429,478],[410,464],[392,468],[373,485],[340,489],[216,405],[81,310],[0,243],[-40,189],[-61,128],[-57,68],[-35,19]]},
+ {n:'Spa',d:'Etter Spa i Belgia: La Source, Eau Rouge og Kemmel-langsiden',hw:7.5,wall:14,gravel:true,theme:'forest',real:1,
+  cp:[[0,0],[0,174],[6,203],[22,218],[41,212],[46,191],[58,145],[72,102],[84,80],[102,72],[119,84],[139,104],[377,246],[580,362],[615,380],[638,374],[655,386],[682,384],[725,365],[747,334],[737,302],[713,296],[693,310],[670,319],[641,299],[624,246],[609,174],[586,139],[551,125],[515,130],[490,116],[478,87],[478,29],[467,-29],[442,-65],[406,-80],[290,-116],[174,-145],[58,-160],[-29,-145],[-65,-113],[-67,-84],[-52,-72],[-41,-55],[-20,-41],[-6,-17]]},
+ {n:'Silverstone',d:'Etter Silverstone i England: raske svinger og Maggotts-Becketts',hw:7.5,wall:14,gravel:true,theme:'park',real:1,
+  cp:[[0,0],[288,0],[344,-16],[376,-56],[392,-104],[397,-144],[381,-166],[358,-176],[342,-195],[349,-218],[371,-224],[408,-211],[608,-192],[656,-179],[680,-152],[688,-112],[675,-80],[648,-72],[544,-64],[480,-61],[435,-35],[419,13],[424,64],[448,96],[442,131],[464,163],[480,200],[464,240],[192,368],[152,384],[125,365],[120,328],[106,307],[86,315],[64,296],[29,256],[0,192],[-19,112],[-22,48],[-13,13]]}];
+
 const N=2200;
 const pts=[],tan=[],nor=[],head=[],scurv=[],curv=[];
 let LEN=1,SEG=1,HW=7,WALL=21,OFFL=8.2,TR=TRACKS[0],trackIdx=0,world=null;
@@ -368,7 +376,9 @@ const lightMeshes=[];
 const THEMES={
  fjord:{ground:()=>grassTex,mtn:0x6f8090,snow:true},
  city:{ground:()=>cityTex,mtn:0x7d8794,snow:false},
- desert:{ground:()=>sandTex,mtn:0xc08a5a,snow:false}};
+ desert:{ground:()=>sandTex,mtn:0xc08a5a,snow:false},
+ park:{ground:()=>grassTex,mtn:0x627a58,snow:false},
+ forest:{ground:()=>grassTex,mtn:0x4c6448,snow:false}};
 const cityTex=tex(256,256,(x,w,h)=>{noise(x,w,h,'#8d9096',.15,9000);x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=2;x.strokeRect(0,0,w,h)},[600,600]);
 const sandTex=tex(256,256,(x,w,h)=>{noise(x,w,h,'#d9b77e',.18,9000);x.fillStyle='rgba(160,110,60,.08)';for(let i=0;i<6;i++)x.fillRect(0,i*44,w,14)},[240,240]);
 function buildWorld(ti){
@@ -376,6 +386,7 @@ function buildWorld(ti){
  if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
  world=new THREE.Group();scene.add(world);lightMeshes.length=0;
  const th=THEMES[TR.theme];ground.material.map=th.ground();ground.material.needsUpdate=true;MT.apply(th);
+ {let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,z]of TR.cp){a=Math.min(a,x*2);b=Math.max(b,x*2);c=Math.min(c,z*2);d=Math.max(d,z*2)}const cx=(a+b)/2,cz=(c+d)/2;let R=0;for(const[x,z]of TR.cp)R=Math.max(R,Math.hypot(x*2-cx,z*2-cz));MT.place(cx,cz,R)}
  const S=2,curve=new THREE.CatmullRomCurve3(TR.cp.map(([x,z])=>new THREE.Vector3(x*S,0,z*S)),true,'centripetal');
  const sp=curve.getSpacedPoints(N);sp.pop();pts.length=tan.length=nor.length=head.length=scurv.length=curv.length=0;pts.push(...sp);
  LEN=curve.getLength();SEG=LEN/N;
@@ -477,10 +488,10 @@ wall(WALL+.3,1.2,4.6,fenceMat,1);wall(-WALL-.3,1.2,4.6,fenceMat,1);
   for(const q of[-5,5]){const ps=new THREE.Mesh(new THREE.BoxGeometry(.25,4.5,.25),post);ps.position.set(b.position.x+tan[k].x*q,2.25,b.position.z+tan[k].z*q);world.add(ps)}}}}
 
 /* trær i to typer */
-if(TR.theme=='fjord'){let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
- const pos=[];let tries=0;while(pos.length<700&&tries<14000){tries++;const x=BX0+rnd()*(BX1-BX0),z=BZ0+rnd()*(BZ1-BZ0);let ok=true;
+if(TR.theme=='fjord'||TR.theme=='park'||TR.theme=='forest'){let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const pos=[];let tries=0;while(pos.length<(TR.theme=='forest'?1100:TR.theme=='park'?450:700)&&tries<16000){tries++;const x=BX0+rnd()*(BX1-BX0),z=BZ0+rnd()*(BZ1-BZ0);let ok=true;
   for(let i=0;i<N;i+=6){const dx=x-pts[i].x,dz=z-pts[i].z;if(dx*dx+dz*dz<(WALL+30)**2){ok=false;break}}if(ok)pos.push([x,z,.7+rnd()*.9,rnd()])}
- const spruce=pos.filter(p=>p[3]<.65),birch=pos.filter(p=>p[3]>=.65);
+ const sf=TR.theme=='forest'?.85:TR.theme=='park'?.35:.65,spruce=pos.filter(p=>p[3]<sf),birch=pos.filter(p=>p[3]>=sf);
  const sp1=new THREE.InstancedMesh(new THREE.ConeGeometry(3.2,7,14),new THREE.MeshLambertMaterial({color:0x264f2c}),spruce.length);
  const sp2=new THREE.InstancedMesh(new THREE.ConeGeometry(2.4,5.5,14),new THREE.MeshLambertMaterial({color:0x2d5d33}),spruce.length);
  const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.35,.5,3,6),new THREE.MeshLambertMaterial({color:0x5b4029}),pos.length);
@@ -517,7 +528,7 @@ if(TR.theme=='fjord'){let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/21
  const inst=(geo,mat,list,fn)=>{if(!list.length)return null;const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((q,i)=>{fn(q);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.receiveShadow=true;world.add(m);return m};
  const reset=()=>{o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1)};
  /* myke åser rundt banen */
- const hillCol={fjord:0x47703a,city:0x667a55,desert:0xd2a86a}[th];
+ const hillCol={fjord:0x47703a,city:0x667a55,desert:0xd2a86a,park:0x55803f,forest:0x3e6a36}[th];
  const hills=[];for(let k=0;k<90;k++){const a=rnd()*Math.PI*2,r=520+rnd()*900,x=mx+Math.cos(a)*r,z=mz+Math.sin(a)*r;
   if(th=='fjord'&&z>BZ1-40)continue;const w=70+rnd()*160;if(!clear(x,z,w*1.05+40))continue;hills.push([x,z,w,(th=='desert'?.18:.28)*w*(.6+rnd()*.7),rnd()*6])}
  inst(new THREE.IcosahedronGeometry(1,4),new THREE.MeshLambertMaterial({color:hillCol}),hills,([x,z,w,h,r])=>{reset();o.position.set(x,-h*.25,z);o.scale.set(w,h,w*(.7+(r%1)*.5));o.rotation.y=r});
@@ -1221,7 +1232,7 @@ const LB_CONFIG={url:'',key:''};
 const LB={rows:[],busy:false,again:false,last:'',err:false,on:!!(LB_CONFIG.url&&LB_CONFIG.key),pid:null,
  note(){return this.on?(this.err?'Fikk ikke kontakt med poengtavlen akkurat nå.':'Tavlen deles med alle som har spilt.'):'Den felles poengtavlen er ikke slått på ennå. Her ser du bare dine egne resultater.'},
  hdr(){return{apikey:LB_CONFIG.key,Authorization:'Bearer '+LB_CONFIG.key,'Content-Type':'application/json'}},
- refresh(){if(!this.on)return;fetch(LB_CONFIG.url.replace(/\/$/,'')+'/rest/v1/scores?select=n,p,d,w,b0,b1,b2&order=p.desc&limit=300',{headers:this.hdr()}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(Array.isArray(j))this.rows=j;this.err=false}).catch(()=>{this.err=true})},
+ refresh(){if(!this.on)return;fetch(LB_CONFIG.url.replace(/\/$/,'')+'/rest/v1/scores?select=n,p,d,w,b0,b1,b2,b3,b4,b5&order=p.desc&limit=300',{headers:this.hdr()}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(Array.isArray(j))this.rows=j;this.err=false}).catch(()=>{this.err=true})},
  submit(){if(!this.on)return;if(this.busy){this.again=true;return}const row=lbRow(),key=JSON.stringify(row);if(key===this.last)return;this.busy=true;
   fetch(LB_CONFIG.url.replace(/\/$/,'')+'/rest/v1/scores',{method:'POST',headers:{...this.hdr(),Prefer:'resolution=merge-duplicates'},body:JSON.stringify({id:this.pid,...row})}).then(r=>{if(!r.ok)throw 0;this.last=key;this.err=false}).catch(()=>{this.err=true}).finally(()=>{this.busy=false;if(this.again){this.again=false;setTimeout(()=>this.submit(),1500)}})}};
 try{LB.pid=localStorage.getItem('fjordring-pid');if(!LB.pid){LB.pid=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('fjordring-pid',LB.pid)}}catch(e){LB.pid=Math.random().toString(36).slice(2)}

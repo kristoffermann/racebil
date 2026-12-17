@@ -9,7 +9,7 @@ Uten dette ser hver spiller bare sine egne resultater. Med en gratis Supabase-da
 create table scores (
   id text primary key,
   n text, p int default 0, d int default 0, w int default 0,
-  b0 real, b1 real, b2 real,
+  b0 real, b1 real, b2 real, b3 real, b4 real, b5 real,
   updated_at timestamptz default now()
 );
 alter table scores enable row level security;
