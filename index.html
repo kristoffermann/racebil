@@ -103,6 +103,7 @@ tr.cut td{border-bottom:2px solid var(--red)}
 .top .me{margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:700}
 .top .me i{width:6px;height:26px;border-radius:2px;background:var(--teal)}
 .tp{display:none;position:absolute;inset:0;z-index:5;background:rgba(8,10,16,.92);padding:26px 4vw;overflow:auto}.tp.show{display:block}
+.tpd{margin:4px 0 14px}.tpd h3{margin:0 0 4px;font-size:16px;text-transform:uppercase;letter-spacing:1px;opacity:.8}.tpd .seg{margin:0 0 6px}.tpd .seg button{transform:skewX(-12deg);border-radius:2px;text-transform:uppercase;letter-spacing:1px;font-size:15px;min-width:110px}.tpd .seg button.sel{outline:0;background:var(--red)}.tpd .note{margin:0;opacity:.8}
 .tpH{display:flex;align-items:center;gap:16px;margin-bottom:6px}.tpH h2{margin:0;font-size:30px;font-style:italic;text-transform:uppercase}
 .tcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .tcs button{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:14px;text-align:left;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
@@ -212,7 +213,7 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 <div class="me"><i id="meCol"></i><span id="meName">Fører</span></div></div>
 
 <section id="tab-home" style="display:flex;flex-direction:column;gap:18px">
-<div id="trkPick" class="tp"><div class="tpIn"><div class="tpH"><button id="tpBack">‹ Tilbake</button><h2 id="tpMode">Velg bane</h2></div><p class="note" style="margin:0 0 10px">Velg bane</p><div class="tcs" id="tracks"></div><p class="note" id="trackinfo" style="display:none"></p></div></div>
+<div id="trkPick" class="tp"><div class="tpIn"><div class="tpH"><button id="tpBack">‹ Tilbake</button><h2 id="tpMode">Velg bane</h2></div><div id="tpDiff" class="tpd"><h3>Vanskelighetsgrad</h3><div class="seg" id="diffs"><button data-d="0">Lett</button><button data-d="1">Middels</button><button data-d="2">Vanskelig</button><button data-d="3">Ekspert</button></div><p class="note" id="diffNote"></p></div><p class="note" style="margin:0 0 10px">Velg bane</p><div class="tcs" id="tracks"></div><p class="note" id="trackinfo" style="display:none"></p></div></div>
 <div class="cards" id="modes">
 <button class="mc" data-m="race"><i data-shot="race"></i><span class="t"><b>Quick race</b><small>3 runder mot 9 biler</small></span></button>
 <button class="mc" data-m="tt"><i data-shot="tt"></i><span class="t"><b>Tidsprøve</b><small>Slå spøkelsesbilen din</small></span></button>
@@ -222,7 +223,6 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 <div class="row2">
 <div class="tile"><h3 id="modeH">Fri trening</h3><p class="note" id="modeinfo" style="margin:0 0 8px;opacity:.85">Kjør fritt og lær deg banen. Følg ideallinjen for raskest mulig runde.</p><div class="btns" style="margin-top:0"><button class="go" id="startBtn">Kjør</button></div></div>
 <div class="tile"><h3>Spill med venner</h3><div class="btns" style="margin-top:0"><button class="go" id="hostBtn">Lag party</button><button id="joinBtn">Join party</button></div><p class="note" id="onlinenote">Lag et party og del koden med vennene dine. Ingen innlogging trengs.</p><p class="note" id="loadnote"></p></div>
-<div class="tile"><h3>Motstandere</h3><div class="seg" id="diffs"><button data-d="0">Lett</button><button data-d="1" class="sel">Middels</button><button data-d="2">Vanskelig</button></div></div>
 </div>
 </section>
 
@@ -890,7 +890,7 @@ function simLap(){const save={...st},ph=game.phase,au=game.auto;SIM=true;game.ph
   if(st.prev>N*.8&&st.idx<N*.2){if(start==null){start=t;half=false}else if(half){res=t-start;break}}}
  Object.assign(st,save);game.phase=ph;game.auto=au;SIM=false;return res}
 function calibrate(){const key=trackIdx+'w'+wx;if(REFS[key]==null){const r=simLap();REFS[key]=r?r*.987:72}REF=REFS[key]}
-const DIFF=[1.075,1.03,1.0];
+const DIFF=[1.12,1.06,1.025,1.0],DSPR=[.12,.12,.1,.06],DNAME=['Lett','Middels','Vanskelig','Ekspert'],DNOTE=['Motstanderne er rolige. Fint for å lære banen.','Jevne løp hvis du kjører rent.','Du må treffe bremsepunktene for å vinne.','De beste bilene kjører nesten perfekte runder.'];
 const QN=['Q1','Q2','Q3'],QCUT=[15,10,10];
 let rs=Date.now()%100000+1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
 function buildField(){const f=[];TEAMS.forEach((t,ti)=>DRIVERS[ti].forEach((n,di)=>f.push({n:ti==myCol&&di==myDrv?myName():n,team:t.n,c:t.c,me:ti==myCol&&di==myDrv,sk:t.s*.7+DSK[ti][di]*.3,out:false,times:[null,null,null],shape:rnd()})));return f}
@@ -929,7 +929,8 @@ const MINFO={practice:'Kjør fritt og lær deg banen. Følg ideallinjen for rask
 sel('modes','m',v=>{game.mode=v;$('modeinfo').textContent=MINFO[v];$('modeH').textContent=MNAME[v]});
 const MNAME={practice:'Fri trening',tt:'Tidsprøve',race:'Quick race',quali:'Kvalifisering',online:'Online løp'};
 $('modes').addEventListener('click',e=>{if(e.target.closest('.mc'))openPick()});
-function openPick(){$('tpMode').textContent=MNAME[game.mode]||'Velg bane';$('trkPick').classList.add('show');setTimeout(()=>{const b=$('tracks').querySelector('.sel')||$('tracks').firstChild;b&&b.focus()},30)}
+function setDiff(v){game.diff=v;for(const x of $('diffs').children)x.classList.toggle('sel',+x.dataset.d===v);$('diffNote').textContent=DNOTE[v];try{localStorage.setItem('fjordring-diff',v)}catch(e){}}
+function openPick(){$('tpDiff').style.display=game.mode=='race'?'':'none';$('tpMode').textContent=MNAME[game.mode]||'Velg bane';$('trkPick').classList.add('show');setTimeout(()=>{const b=$('tracks').querySelector('.sel')||$('tracks').firstChild;b&&b.focus()},30)}
 $('tpBack').onclick=()=>$('trkPick').classList.remove('show');
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;for(const x of $('tabs').children)x.classList.toggle('on',x==b);
  for(const t of['home','garage','set'])$('tab-'+t).style.display=t==b.dataset.tab?(t=='home'?'flex':'grid'):'none';if(b.dataset.tab=='garage')garageShot()});
@@ -942,7 +943,7 @@ $('tracks').innerHTML=TRACKS.map((t,i)=>`<button data-t="${i}"${i==trackIdx?' cl
 $('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.t;$('trkPick').classList.remove('show');
  const go=()=>$('startBtn').click();if(i!==trackIdx){$('loadnote').textContent='Bygger banen …';setTimeout(()=>{switchTrack(i);$('loadnote').textContent='';go()},30)}else go()});
 setTimeout(()=>{for(const x of $('gfxs').children)x.classList.toggle('sel',+x.dataset.g===gfx)},0);
-function switchTrack(i){if(i===trackIdx||$('tracks').dataset.lock)return;race.on=false;clearAI();buildWorld(i);applyGfx();place(N-3);for(const x of $('tracks').children)x.classList.toggle('sel',+x.dataset.t===i);$('trackinfo').textContent=TRACKS[i].d;applyWeather();menuShots(true)}sel('diffs','d',v=>game.diff=+v);
+function switchTrack(i){if(i===trackIdx||$('tracks').dataset.lock)return;race.on=false;clearAI();buildWorld(i);applyGfx();place(N-3);for(const x of $('tracks').children)x.classList.toggle('sel',+x.dataset.t===i);$('trackinfo').textContent=TRACKS[i].d;applyWeather();menuShots(true)}sel('diffs','d',v=>setDiff(+v));
 $('pzGo').onclick=resumeGame;
 $('pzRe').onclick=()=>{resumeGame();$('startBtn').click()};
 $('pzQuit').onclick=()=>{resumeGame();openMenu()};
@@ -961,7 +962,7 @@ function startRun(){
  initSound();$('menu').classList.remove('show');$('lobby').classList.remove('show');NET.lobby=false;$('info').classList.remove('show');
  game.lap=1;game.last=null;game.best=null;game.timed=false;game.half=false;game.lapDirty=false;game.qLaps=0;game.qBest=null;
  const MN={practice:'Fri trening',tt:'Tidsprøve',race:'Quick race',online:'Online løp',quali:'Kvalifisering '+QN[game.q]};
- $('mode').textContent=TR.n+' · '+MN[game.mode];
+ $('mode').textContent=TR.n+' · '+MN[game.mode]+(game.mode=='race'?' · '+DNAME[game.diff]:'');
  $('posrow').style.display=game.mode=='quali'||game.mode=='race'||game.mode=='online'?'':'none';
  race.on=false;clearAI();if(game.mode!='online')race.goSend=null;
  if(game.mode=='quali'){place(N-260);game.phase='run';flash('Ut-runde<small>kryss målstreken for å starte tiden</small>',2.5)}
@@ -1227,7 +1228,7 @@ function setupRace(kind,slot){
  if(kind=='race'){const pool=[];TEAMS.forEach((t,ti)=>DRIVERS[ti].forEach((n,di)=>{if(!(ti==myCol&&di==myDrv))pool.push({n,t,ti,di,sk:t.s*.7+DSK[ti][di]*.3})}));
   pool.sort(()=>Math.random()-.5);const nine=pool.slice(0,9).sort((a,b)=>b.sk-a.sk);
   let k=0;for(const r of nine){if(k==slot)k++;const g=gridSpot(k);const m=teamCar(r.ti,r.di);scene.add(m);
-   const c={n:r.n,team:r.t.n,col:r.t.c,s:g.s,lat:g.sd,tl:g.sd,v:0,f:1/(DIFF[game.diff]*(1+(1-r.sk)*.12))*(1+(Math.random()-.5)*.01),mesh:m,ft:null,dl:0};aiPos(c);race.ai.push(c);k++}}
+   const c={n:r.n,team:r.t.n,col:r.t.c,s:g.s,lat:g.sd,tl:g.sd,v:0,f:1/(DIFF[game.diff]*(1+(1-r.sk)*DSPR[game.diff]))*(1+(Math.random()-.5)*.01),mesh:m,ft:null,dl:0};aiPos(c);race.ai.push(c);k++}}
  placeGrid(slot)}
 function aiStep(c,dt,racing){
  if(!racing){aiPos(c);return}
@@ -1322,6 +1323,7 @@ function frame(now){
 
 /* ---------- DRS: bakvingen åpner på langsidene ---------- */
 /* ideallinje: minste-kurvatur-linje innenfor banen, farget etter fartsprofilen (grønn gass, gul løft, rød brems) */
+try{const d=+localStorage.getItem('fjordring-diff');if(d>=0&&d<=3&&localStorage.getItem('fjordring-diff')!==null)game.diff=d}catch(e){}
 var lineOn=1;try{if(localStorage.getItem('fjordring-line')==='0')lineOn=0}catch(e){}
 var RL,CHEV;function mkChev(){return tex(64,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#fff';x.beginPath();x.moveTo(w*.08,h*.95);x.lineTo(w*.5,h*.5);x.lineTo(w*.92,h*.95);x.lineTo(w*.92,h*.6);x.lineTo(w*.5,h*.12);x.lineTo(w*.08,h*.6);x.closePath();x.fill()})}
 function buildLine(){if(!CHEV)CHEV=mkChev();const L=RLL;
@@ -1414,7 +1416,7 @@ function weatherFrame(dt){if(wx!=2||!rainMesh)return;const a=rainMesh.geometry.a
 sel('wxs','w',v=>{wx=+v;applyWeather();menuShots(true)});
 $('volr').value=Math.round(vol*100);$('volr').addEventListener('input',e=>{vol=+e.target.value/100;try{localStorage.setItem('fjordring-vol',String(vol))}catch(e){}});
 sel('tods','tod',v=>{tod=+v;applyWeather();menuShots(true)});
-for(const x of $('lines').children)x.classList.toggle('sel',+x.dataset.l===lineOn);sel('lines','l',v=>{lineOn=+v;try{localStorage.setItem('fjordring-line',v)}catch(e){}});
+for(const x of $('lines').children)x.classList.toggle('sel',+x.dataset.l===lineOn);setDiff(game.diff);sel('lines','l',v=>{lineOn=+v;try{localStorage.setItem('fjordring-line',v)}catch(e){}});
 applyWeather();
 
 /* ---------- etterbehandling (Middels/Høy grafikk) ---------- */
