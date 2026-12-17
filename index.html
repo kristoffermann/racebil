@@ -237,7 +237,7 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 
 <section id="tab-set" class="pane" style="display:none">
 <div class="tile"><h3>Kontroller</h3>
-<div class="ctrl"><div><kbd>W</kbd>/<kbd>↑</kbd> gass</div><div><kbd>S</kbd>/<kbd>↓</kbd> brems og revers</div><div><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> styr</div><div><kbd>R</kbd> tilbake på banen</div><div><kbd>C</kbd> bytt kamera</div><div><kbd>E</kbd> DRS (bakvinge åpner på langsider)</div><div><kbd>Shift</kbd> ERS-boost (bruker batteri)</div><div><kbd>M</kbd> lyd av/på</div><div><kbd>Esc</kbd> tilbake til menyen</div></div></div>
+<div class="ctrl"><div><kbd>W</kbd>/<kbd>↑</kbd> gass</div><div><kbd>S</kbd>/<kbd>↓</kbd> brems og revers</div><div><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> styr</div><div><kbd>R</kbd> tilbake på banen</div><div><kbd>C</kbd> bytt kamera</div><div><kbd>E</kbd> DRS (bakvinge åpner på langsider)</div><div><kbd>Shift</kbd> ERS-boost (bruker batteri)</div><div><kbd>M</kbd> lyd av/på</div><div><kbd>Esc</kbd> pause</div></div></div>
 <div class="tile"><h3>Ideallinje</h3><div class="seg" id="lines"><button data-l="1">På</button><button data-l="0">Av</button></div><p class="note">Piler på bakken som viser beste vei gjennom svingene. Grønn: gi gass. Gul: slipp litt gass. Rød: brems.</p></div>
 <div class="tile"><h3>Lyd</h3><div class="seg"><input type="range" id="volr" min="0" max="100" step="5" style="width:100%"></div><p class="note">Dra helt til venstre for å slå av lyden. <kbd>M</kbd> slår lyden av og på mens du kjører.</p></div>
 <div class="tile"><h3>Tid på dagen</h3><div class="seg" id="tods"><button data-tod="0">Dag</button><button data-tod="1">Solnedgang</button><button data-tod="2">Natt</button></div><p class="note">Om kvelden og natten lyser flomlys langs banen.</p></div>
@@ -391,9 +391,9 @@ const cityTex=tex(256,256,(x,w,h)=>{noise(x,w,h,'#8d9096',.15,9000);x.strokeStyl
 const sandTex=tex(256,256,(x,w,h)=>{noise(x,w,h,'#d9b77e',.18,9000);x.fillStyle='rgba(160,110,60,.08)';for(let i=0;i<6;i++)x.fillRect(0,i*44,w,14)},[240,240]);
 function buildWorld(ti){
  trackIdx=ti;TR=TRACKS[ti];HW=TR.hw;WALL=HW+TR.wall;OFFL=TR.gravel?HW+1.2:HW+99;
- if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+ if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)for(const mt of[].concat(o.material))if(mt.map)mt.map.dispose()})}
  world=new THREE.Group();scene.add(world);lightMeshes.length=0;
- const th=THEMES[TR.theme];ground.material.map=th.ground();ground.material.needsUpdate=true;MT.apply(th);
+ const th=THEMES[TR.theme];if(ground.material.map)ground.material.map.dispose();ground.material.map=th.ground();ground.material.needsUpdate=true;MT.apply(th);
  {let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,z]of TR.cp){a=Math.min(a,x*2);b=Math.max(b,x*2);c=Math.min(c,z*2);d=Math.max(d,z*2)}const cx=(a+b)/2,cz=(c+d)/2;let R=0;for(const[x,z]of TR.cp)R=Math.max(R,Math.hypot(x*2-cx,z*2-cz));MT.place(cx,cz,R)}
  const S=2,curve=new THREE.CatmullRomCurve3(TR.cp.map(([x,z])=>new THREE.Vector3(x*S,0,z*S)),true,'centripetal');
  const sp=curve.getSpacedPoints(N);sp.pop();pts.length=tan.length=nor.length=head.length=scurv.length=curv.length=0;pts.push(...sp);
@@ -756,11 +756,12 @@ const game={mode:'practice',diff:1,phase:'menu',t:0,lapStart:0,lap:1,last:null,b
 const fmt=t=>t==null?'–':Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0');
 let pb={};try{pb=JSON.parse(localStorage.getItem('fjordring-pb')||'{}')}catch(e){}
 const keys={};
-addEventListener('keydown',e=>{if(/Arrow|Space/.test(e.code))e.preventDefault();keys[e.code]=true;
+addEventListener('keydown',e=>{const tg=e.target;if(tg&&(tg.tagName=='INPUT'||tg.tagName=='TEXTAREA')&&tg.type!='range'){if(e.code=='Escape')tg.blur();return}
+ if(/Arrow|Space/.test(e.code))e.preventDefault();keys[e.code]=true;
  if(e.code=='KeyC'){const O=[3,4,0,2,1];game.cam=O[(O.indexOf(game.cam)+1)%O.length];flash(['Bak bilen','Cockpit','Langt bak','Halo','Over bilen'][game.cam],.6)}
  if(e.code=='KeyE')DRS.req=true;
  if(e.code=='KeyM')toggleSound();
- if(e.code=='KeyR'&&game.phase=='run')resetToTrack();
+ if(e.code=='KeyR'&&game.phase=='run'&&!game.paused)resetToTrack();
  if(e.code=='Escape'&&game.phase!='menu'){if($('info').classList.contains('show'))openMenu();else togglePause()}});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -971,7 +972,7 @@ function startRun(){
  else if(game.mode=='online'){if(!race.id)race.id=Date.now();setupRace('online',onlineSlot());game.phase='lights';game.lightT=0;game.goAt=4.6;if(!remote.size)flash('Ingen venner på banen ennå<small>du kjører alene</small>',2)}
  else{const slot=room?Math.floor(Math.random()*6):0;place(N-3-slot*5);if(slot){const sd=slot%2?3:-3,n=nor[st.idx];st.x+=n.x*sd;st.z+=n.z*sd}game.phase='lights';game.lightT=0;game.goAt=4.2+Math.random()*.8}
  game.cam=game.cam||0;st.dscore=0;
- const t=TEAMS[myCol];scene.remove(car);car=teamCar(myCol,myDrv,true);scene.add(car);$('who').textContent=myName()+' · #'+DRV[myCol][myDrv][1];document.querySelector('#tl .stripe').style.background=t.c;
+ const t=TEAMS[myCol];scene.remove(car);freeCar(car);car=teamCar(myCol,myDrv,true);scene.add(car);$('who').textContent=myName()+' · #'+DRV[myCol][myDrv][1];document.querySelector('#tl .stripe').style.background=t.c;
  try{localStorage.setItem('fjordring-me',JSON.stringify({n:$('nick').value,c:myCol,d:myDrv}))}catch(e){}}
 
 let flashT=0;function flash(h,s){if(SIM)return;$('msg').innerHTML=h;flashT=s}
@@ -1217,7 +1218,7 @@ function computeVprof(){vprof=new Float32Array(N);
  for(let i=0;i<N;i++){const k=lcurv[i];let v=92;if(k>1e-4){const r=.9*1.9/k;v=(-1+Math.sqrt(1+4*r/SK))*SK/2;if(k>.0042)v=Math.min(v,.97*Math.sqrt(13/(k-.0042)))}vprof[i]=Math.min(92,v)}
  for(let pass=0;pass<2;pass++)for(let i=N-1;i>=0;i--){const j=(i+1)%N;vprof[i]=Math.min(vprof[i],Math.sqrt(vprof[j]**2+2*32*SEG))}}
 const race={on:false,kind:null,laps:3,t0:0,ai:[],pS:0,lastIdx:0,done:false,id:null,myFt:null,goSend:null,order:null};
-function clearAI(){for(const c of race.ai)scene.remove(c.mesh);race.ai=[]}
+function clearAI(){for(const c of race.ai){scene.remove(c.mesh);freeCar(c.mesh)}race.ai=[]}
 function gridSpot(k){const s=-8-k*8,i=((Math.round(s/SEG))%N+N)%N,sd=k%2?3:-3;return{s,i,sd}}
 function placeGrid(k){const g=gridSpot(k);place(g.i);st.x+=nor[g.i].x*g.sd;st.z+=nor[g.i].z*g.sd;race.lastIdx=st.idx;race.pS=g.s}
 function aiPos(c){const sm=((c.s%LEN)+LEN)%LEN,f=sm/SEG,i=Math.floor(f)%N,j=(i+1)%N,u=f-Math.floor(f),p=pts[i],q=pts[j];c.idx=i;
@@ -1470,7 +1471,7 @@ function snap(cars,camP,look,fov,W,H){
  shotCam.fov=fov;shotCam.aspect=W/H;shotCam.position.copy(camP);shotCam.lookAt(look);shotCam.updateProjectionMatrix();sky.position.copy(camP);
  const tmS=renderer.toneMapping;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.render(scene,shotCam);renderer.toneMapping=tmS;const url=renderer.domElement.toDataURL('image/jpeg',.82);
  for(const c of cars)scene.remove(c);return url}
-function freeCar(m){m.traverse(o=>{if(o.material&&o.material.map&&o.material.map.isCanvasTexture&&o!==car)o.material.map.dispose()})}
+function freeCar(m){if(!m)return;m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)for(const mt of[].concat(o.material))if(mt.map&&mt.map.isCanvasTexture)mt.map.dispose()})}
 function shotsRun(list){
  if(typeof renderer=='undefined')return;
  const pr=renderer.getPixelRatio(),W=640,H=400;renderer.setPixelRatio(1);renderer.setSize(W,H,false);
@@ -1494,7 +1495,7 @@ function menuShots(force){if(!force&&shotTrack===trackIdx)return;shotTrack=track
 function garageShot(){if(shotCol===myCol*2+myDrv)return;shotCol=myCol*2+myDrv;shotsRun(['garage'])}
 function meLabel(){$('meName').textContent=myName();$('meCol').style.background=TEAMS[myCol].c;$('teamName').textContent=TEAMS[myCol].n+' · '+DRV[myCol][myDrv][0]+' ('+DRV[myCol][myDrv][2]+')';$('carNr').textContent='#'+DRV[myCol][myDrv][1]}
 $('nick').addEventListener('input',meLabel);
-$('cols').addEventListener('click',e=>{if(!e.target.closest('button'))return;meLabel();scene.remove(car);car=teamCar(myCol,myDrv,true);scene.add(car);garageShot();shotTrack=-1;menuShots()});
+$('cols').addEventListener('click',e=>{if(!e.target.closest('button'))return;meLabel();scene.remove(car);freeCar(car);car=teamCar(myCol,myDrv,true);scene.add(car);garageShot();shotTrack=-1;menuShots()});
 meLabel();
 menuShots();
 window.__game={game,st,startQuali,startRun,endSession};
