@@ -227,6 +227,7 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 <div class="tile"><h3>Kontroller</h3>
 <div class="ctrl"><div><kbd>W</kbd>/<kbd>↑</kbd> gass</div><div><kbd>S</kbd>/<kbd>↓</kbd> brems og revers</div><div><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> styr</div><div><kbd>Mellomrom</kbd> håndbrekk og drift</div><div><kbd>R</kbd> tilbake på banen</div><div><kbd>C</kbd> bytt kamera</div><div><kbd>E</kbd> DRS (bakvinge åpner på langsider)</div><div><kbd>Shift</kbd> ERS-boost (bruker batteri)</div><div><kbd>M</kbd> lyd av/på</div><div><kbd>Esc</kbd> tilbake til menyen</div></div></div>
 <div class="tile"><h3>Ideallinje</h3><div class="seg" id="lines"><button data-l="1">På</button><button data-l="0">Av</button></div><p class="note">Piler på bakken som viser beste vei gjennom svingene. Grønn: gi gass. Gul: slipp litt gass. Rød: brems.</p></div>
+<div class="tile"><h3>Lyd</h3><div class="seg"><input type="range" id="volr" min="0" max="100" step="5" style="width:100%"></div><p class="note">Dra helt til venstre for å slå av lyden. <kbd>M</kbd> slår lyden av og på mens du kjører.</p></div>
 <div class="tile"><h3>Tid på dagen</h3><div class="seg" id="tods"><button data-tod="0">Dag</button><button data-tod="1">Solnedgang</button><button data-tod="2">Natt</button></div><p class="note">Om kvelden og natten lyser flomlys langs banen.</p></div>
 <div class="tile"><h3>Vær</h3><div class="seg" id="wxs"><button data-w="0">Sol</button><button data-w="1">Overskyet</button><button data-w="2">Regn</button></div><p class="note">Regn gir mindre grep og sprut bak bilene.</p></div>
 <div class="tile"><h3>Grafikk</h3>
@@ -745,38 +746,37 @@ let ac=null,gain,muted=false,SND=null;
 function noiseBuf(){const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 function noiseSrc(type,f,q){const n=ac.createBufferSource();n.buffer=SND.nb;n.loop=true;const bq=ac.createBiquadFilter();bq.type=type;bq.frequency.value=f;bq.Q.value=q;const g=ac.createGain();g.gain.value=0;n.connect(bq);bq.connect(g);g.connect(gain);n.start();return{g,bq}}
 function initSound(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();SND={};SND.nb=noiseBuf();
- const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(ac.destination);
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;comp.knee.value=12;comp.connect(ac.destination);
  gain=ac.createGain();gain.gain.value=0;gain.connect(comp);
- /* motor: tre lag + mild forvrengning + lavpass som åpner seg med turtall og gass */
- const sh=ac.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*2.2)}sh.curve=cv;
- const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=3;lp.frequency.value=900;
- const eg=ac.createGain();eg.gain.value=.5;sh.connect(lp);lp.connect(eg);eg.connect(gain);
- const mk=(t,m,v)=>{const o=ac.createOscillator();o.type=t;const g=ac.createGain();g.gain.value=v;o.connect(g);g.connect(sh);o.start();return{o,m}};
- SND.osc=[mk('sawtooth',1,.35),mk('sawtooth',2.005,.18),mk('triangle',.5,.5),mk('square',3.01,.04)];
- /* summing (AM) gir motoren «knurr» */
- const am=ac.createOscillator();am.type='sine';const amg=ac.createGain();amg.gain.value=.18;am.connect(amg);amg.connect(eg.gain);am.start();
- SND.lp=lp;SND.eg=eg;SND.am=am;
- SND.wind=noiseSrc('bandpass',700,.7);SND.tyre=noiseSrc('bandpass',1700,9);SND.rain=noiseSrc('lowpass',1800,.5);SND.pop=noiseSrc('bandpass',380,1.5);
- /* andre biler som suser forbi */
- const ao=ac.createOscillator();ao.type='sawtooth';const af=ac.createBiquadFilter();af.type='lowpass';af.frequency.value=1200;const ag=ac.createGain();ag.gain.value=0;ao.connect(af);af.connect(ag);ag.connect(gain);ao.start();SND.ai={o:ao,g:ag};
- SND.gear=0;SND.popT=0}catch(e){ac=null}}
-function soundFrame(rpm,gear,th,dt){if(!ac||!SND)return;const t=ac.currentTime,on=!(muted||game.phase=='menu');
- gain.gain.setTargetAtTime(on?.55:0,t,.08);if(!on)return;
- const f=62+rpm*285,thr=th?1:0;
- for(const x of SND.osc)x.o.frequency.setTargetAtTime(f*x.m,t,.025);
- SND.am.frequency.setTargetAtTime(f*.25,t,.03);
- SND.lp.frequency.setTargetAtTime(450+rpm*1800+thr*1300,t,.04);
- let eg=.10+thr*.16+rpm*.06;
- if(typeof gear=='number'&&gear>SND.gear&&SND.gear>0){SND.eg.gain.cancelScheduledValues(t);SND.eg.gain.setValueAtTime(.03,t);SND.eg.gain.setTargetAtTime(eg,t+.06,.03)}
- else SND.eg.gain.setTargetAtTime(eg,t,.05);
+ /* motor: myk, ren tone bygget av overtoner (ingen forvrengning, ingen knatring) */
+ const N2=14,re=new Float32Array(N2+1),im=new Float32Array(N2+1);for(let n=1;n<=N2;n++)im[n]=(n%2?1:.6)/Math.pow(n,1.35);
+ const wave=ac.createPeriodicWave(re,im);
+ const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.5;lp.frequency.value=1200;
+ const lp2=ac.createBiquadFilter();lp2.type='lowpass';lp2.Q.value=.5;lp2.frequency.value=5000;
+ const eg=ac.createGain();eg.gain.value=0;lp.connect(lp2);lp2.connect(eg);eg.connect(gain);
+ const mk=(m,v,det)=>{const o=ac.createOscillator();o.setPeriodicWave(wave);o.detune.value=det||0;const g=ac.createGain();g.gain.value=v;o.connect(g);g.connect(lp);o.start();return{o,m}};
+ const sub=ac.createOscillator();sub.type='sine';const sg=ac.createGain();sg.gain.value=.22;sub.connect(sg);sg.connect(lp);sub.start();
+ SND.osc=[mk(1,.5,-6),mk(1,.4,7),mk(2,.12,3),{o:sub,m:.5}];
+ SND.lp=lp;SND.eg=eg;
+ SND.wind=noiseSrc('lowpass',500,.3);SND.tyre=noiseSrc('bandpass',950,1.6);SND.rain=noiseSrc('lowpass',1600,.4);
+ /* andre biler: samme myke tone, lavt */
+ const ao=ac.createOscillator();ao.setPeriodicWave(wave);const af=ac.createBiquadFilter();af.type='lowpass';af.frequency.value=900;af.Q.value=.5;const ag=ac.createGain();ag.gain.value=0;ao.connect(af);af.connect(ag);ag.connect(gain);ao.start();SND.ai={o:ao,g:ag};
+ SND.gear=0;SND.f=60}catch(e){ac=null}}
+let vol=.6;try{const v=localStorage.getItem('fjordring-vol');if(v!=null&&+v>=0&&+v<=1)vol=+v}catch(e){}
+function soundFrame(rpm,gear,th,dt){if(!ac||!SND)return;const t=ac.currentTime,on=!(muted||game.phase=='menu')&&vol>0;
+ gain.gain.setTargetAtTime(on?.42*vol:0,t,.12);if(!on)return;
+ const thr=th?1:0;let f=48+rpm*205;SND.f+=(f-SND.f)*Math.min(1,dt*14);f=SND.f;
+ for(const x of SND.osc)x.o.frequency.setTargetAtTime(f*x.m,t,.03);
+ SND.lp.frequency.setTargetAtTime(500+rpm*1500+thr*700,t,.08);
+ let eg=.16+thr*.12+rpm*.05;
+ if(typeof gear=='number'&&gear>SND.gear&&SND.gear>0){SND.eg.gain.cancelScheduledValues(t);SND.eg.gain.setTargetAtTime(eg*.55,t,.02);SND.eg.gain.setTargetAtTime(eg,t+.08,.06)}
+ else SND.eg.gain.setTargetAtTime(eg,t,.08);
  SND.gear=typeof gear=='number'?gear:0;
- const sp=Math.abs(st.v)/VMAX;SND.wind.g.gain.setTargetAtTime(sp*sp*.22,t,.1);SND.wind.bq.frequency.setTargetAtTime(400+sp*900,t,.1);
- SND.tyre.g.gain.setTargetAtTime(Math.min(1,st.slide*1.2)*(Math.abs(st.v)>6?.09:0)*(wx==2?.4:1),t,.04);
- SND.rain.g.gain.setTargetAtTime(wx==2?.05:0,t,.3);
- /* knatring når du slipper gassen i høyt turtall */
- SND.popT-=dt;if(!th&&rpm>.55&&st.v>25&&SND.popT<=0&&Math.random()<dt*7){SND.popT=.05;const g=SND.pop.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(.35,t);g.setTargetAtTime(0,t+.01,.02)}
+ const sp=Math.abs(st.v)/VMAX;SND.wind.g.gain.setTargetAtTime(sp*sp*.12,t,.2);SND.wind.bq.frequency.setTargetAtTime(300+sp*500,t,.2);
+ SND.tyre.g.gain.setTargetAtTime(Math.max(0,Math.min(1,st.slide*1.2)-.25)*(Math.abs(st.v)>8?.05:0)*(wx==2?.4:1),t,.08);
+ SND.rain.g.gain.setTargetAtTime(wx==2?.04:0,t,.3);
  let near=null,nd=1e9;for(const c of race.ai){const dx=c.mesh.position.x-st.x,dz=c.mesh.position.z-st.z,d=Math.hypot(dx,dz);if(d<nd){nd=d;near=c}}
- if(near&&nd<60){SND.ai.o.frequency.setTargetAtTime(60+Math.min(1,near.v/VMAX)*300,t,.05);SND.ai.g.gain.setTargetAtTime(.05*(1-nd/60),t,.05)}else SND.ai.g.gain.setTargetAtTime(0,t,.1)}
+ if(near&&nd<50){SND.ai.o.frequency.setTargetAtTime(48+Math.min(1,near.v/VMAX)*190,t,.08);SND.ai.g.gain.setTargetAtTime(.06*(1-nd/50),t,.1)}else SND.ai.g.gain.setTargetAtTime(0,t,.15)}
 function toggleSound(){muted=!muted;flash(muted?'Lyd av':'Lyd på',.8)}
 
 /* ---------- Fysikk ---------- */
@@ -1331,6 +1331,7 @@ function weatherFrame(dt){if(wx!=2||!rainMesh)return;const a=rainMesh.geometry.a
  for(const c of src){if(c.v<18)continue;const dx=c.x-cx,dz=c.z-cz;if(dx*dx+dz*dz>140*140)continue;const fx=Math.sin(c.h),fz=Math.cos(c.h);
   const s=SMOKE[smI];smI=(smI+1)%SMOKE.length;s.position.set(c.x-fx*2.6+(Math.random()-.5)*1.2,.5,c.z-fz*2.6+(Math.random()-.5)*1.2);s.userData.life=.75;s.visible=true}}
 sel('wxs','w',v=>{wx=+v;applyWeather();menuShots(true)});
+$('volr').value=Math.round(vol*100);$('volr').addEventListener('input',e=>{vol=+e.target.value/100;try{localStorage.setItem('fjordring-vol',String(vol))}catch(e){}});
 sel('tods','tod',v=>{tod=+v;applyWeather();menuShots(true)});
 for(const x of $('lines').children)x.classList.toggle('sel',+x.dataset.l===lineOn);sel('lines','l',v=>{lineOn=+v;try{localStorage.setItem('fjordring-line',v)}catch(e){}});
 applyWeather();
