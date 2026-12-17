@@ -45,6 +45,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c0e16;color:var(--in
 #online .me{color:var(--teal);font-weight:700}
 input[type=text]{font:16px 'Titillium Web',system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:6px;border:2px solid #2a3045;background:#0f1320;color:#fff;width:min(280px,100%)}
 input[type=text]:focus-visible{outline:3px solid var(--teal)}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:6px}
+.tcard{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:0 0 6px;overflow:hidden}
+.tcard.on{border-color:#fff;box-shadow:0 0 0 1px #fff}
+.tcard .tlv{height:26px}
+.tcard b{display:block;padding:6px 10px 4px;font-size:15px;text-transform:uppercase;letter-spacing:.5px}
+.tcard button{display:flex;align-items:center;gap:8px;width:calc(100% - 12px);margin:3px 6px;padding:6px 8px;text-align:left;font-size:13px;border-radius:5px}
+.tcard button em{font-style:normal;font-weight:900;font-size:17px;min-width:26px}
+.tcard button small{margin-left:auto;opacity:.6;font-size:11px}
 .sw2{width:44px;height:44px;padding:0;border-radius:50%}
 #keys{left:50%;bottom:12px;transform:translateX(-50%);font-size:13px;opacity:.75}
 .ov{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:radial-gradient(ellipse at 50% 30%,rgba(0,194,168,.25),transparent 60%),linear-gradient(180deg,rgba(8,10,18,.75),rgba(8,10,18,.95));padding:16px;overflow:auto}
@@ -171,7 +179,7 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 <div id="game"></div>
 <div id="vig"></div>
 
-<div class="hud box" id="tl"><div class="stripe"></div><div><b id="who">#27 Nordlys Racing</b><span id="mode">Fri trening</span></div></div>
+<div class="hud box" id="tl"><div class="stripe"></div><div><b id="who">#7 Sindre Fjell</b><span id="mode">Fri trening</span></div></div>
 <div class="hud box" id="tr"><div class="lap" id="lapno">Runde 1</div><div class="big" id="cur">0:00.000</div><div class="row"><i>Forrige</i><span id="last">–</span></div><div class="row"><i>Beste</i><span id="best">–</span></div><div class="row"><i>Driftpoeng</i><span id="dscore">0</span></div><div class="row" id="posrow"><i>Plassering</i><span id="pos">–</span></div></div>
 <div class="hud box" id="br"><div class="ring"><svg viewBox="0 0 84 84"><path class="bg" d="M17 67 A34 34 0 1 1 67 67"/><path class="fg" id="ersArc" stroke="#d7f23a" d="M17 67 A34 34 0 1 1 67 67" pathLength="100" stroke-dasharray="100 100"/></svg><div><small>BATT</small><b id="ersT">100%</b></div></div><div id="mid"><div id="gear">N</div><div id="rpm"><div></div></div><div id="ersMode">ERS normal</div></div><div class="ring"><svg viewBox="0 0 84 84"><path class="bg" d="M17 67 A34 34 0 1 1 67 67"/><path class="fg" id="spdArc" stroke="#00c2a8" d="M17 67 A34 34 0 1 1 67 67" pathLength="100" stroke-dasharray="0 100"/></svg><div><b id="spd">0</b><small>KM/T</small></div></div></div>
 <div id="rain"></div>
@@ -208,11 +216,11 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 
 <section id="tab-garage" class="pane" style="display:none">
 <div class="hero" id="garageShot"></div>
-<div class="tile"><h3>Din bil · #27</h3><div id="teamName">Nordlys Racing</div>
-<div class="lbl">Ditt førernavn (vises for vennene dine online)</div>
+<div class="tile"><h3>Din bil · <span id="carNr">#7</span></h3><div id="teamName">Nordlys Racing</div>
+<div class="lbl">Ditt kallenavn (valgfritt, ellers brukes førerens navn)</div>
 <div class="seg"><input type="text" id="nick" maxlength="16" placeholder="F.eks. Kristoffer" autocomplete="off"></div>
-<div class="lbl">Bilfarge og lag</div>
-<div class="seg" id="cols"></div></div>
+<div class="lbl">Velg lag og fører</div>
+<div class="teams" id="cols"></div></div>
 </section>
 
 <section id="tab-set" class="pane" style="display:none">
@@ -253,20 +261,29 @@ if(!window.THREE){$('loadnote').textContent='3D-motoren lastet ikke. Sjekk nettf
 
 /* ---------- Team og førere (alle oppdiktet) ---------- */
 const TEAMS=[
- {n:'Nordlys Racing',c:'#00c2a8',a:'#f5f7fa',s:.93},
- {n:'Vulkan Motorsport',c:'#d7261e',a:'#1b1b1b',s:.97},
- {n:'Kobra GP',c:'#f28c18',a:'#10233f',s:.95},
- {n:'Atlas Racing',c:'#2a52be',a:'#f5c400',s:.96},
- {n:'Falk Engineering',c:'#c0c6cf',a:'#5b2a86',s:.9},
- {n:'Polar Speed',c:'#e9eef5',a:'#1e88e5',s:.88},
- {n:'Saphir F1 Team',c:'#1f3a93',a:'#e84393',s:.86},
- {n:'Torden Racing',c:'#202020',a:'#ffd400',s:.84},
- {n:'Meridian GP',c:'#2e7d32',a:'#f1f1f1',s:.82},
- {n:'Ravn Motorsport',c:'#5d2e8c',a:'#ff6f61',s:.8}];
-const DRIVERS=[
- ['DU','Sindre Fjell'],['Leo Varga','Tomás Ibarra'],['Kenji Morioka','Ellis Grant'],['Rafael Monte','Noah Brandt'],
- ['Ivo Petrak','Samuel Okafor'],['Henrik Lund','Matteo Ricci'],['Aiden Clarke','Yuto Hayase'],['Felix Navarro','Jonas Weller'],
- ['Oskar Dahl','Luca Bellini'],['Pierre Laval','Arvid Nyström']];
+ {n:'Nordlys Racing',c:'#00c2a8',a:'#f5f7fa',k:'#0d1b2a',p:3,s:.93},
+ {n:'Vulkan Motorsport',c:'#c8201a',a:'#1b1b1b',k:'#f2f2f2',p:2,s:.97},
+ {n:'Kobra GP',c:'#f28c18',a:'#141414',k:'#ffffff',p:1,s:.95},
+ {n:'Atlas Racing',c:'#2a52be',a:'#f5c400',k:'#ffffff',p:4,s:.96},
+ {n:'Falk Engineering',c:'#c0c6cf',a:'#5b2a86',k:'#1a1a1a',p:0,s:.9},
+ {n:'Polar Speed',c:'#e9eef5',a:'#1e88e5',k:'#0b2545',p:5,s:.88},
+ {n:'Saphir F1 Team',c:'#1f3a93',a:'#e84393',k:'#ffffff',p:3,s:.86},
+ {n:'Torden Racing',c:'#202020',a:'#ffd400',k:'#ffffff',p:1,s:.84},
+ {n:'Meridian GP',c:'#2e7d32',a:'#f1f1f1',k:'#c9a227',p:4,s:.82},
+ {n:'Ravn Motorsport',c:'#5d2e8c',a:'#ff6f61',k:'#ffffff',p:2,s:.8}];
+/* oppdiktede førere: navn, startnummer, land */
+const DRV=[
+ [['Sindre Fjell',7,'NOR'],['Viljami Koski',19,'FIN']],
+ [['Leo Varga',5,'HUN'],['Tomás Ibarra',21,'ARG']],
+ [['Kenji Morioka',12,'JPN'],['Ellis Grant',29,'GBR']],
+ [['Rafael Monte',9,'BRA'],['Noah Brandt',26,'GER']],
+ [['Ivo Petrak',6,'CZE'],['Samuel Okafor',24,'NGA']],
+ [['Henrik Lund',15,'NOR'],['Matteo Rinaldi',38,'ITA']],
+ [['Aiden Clarke',8,'AUS'],['Min-jun Seo',40,'KOR']],
+ [['Felix Navarro',13,'ESP'],['Jonas Weller',36,'AUT']],
+ [['Oskar Dahl',2,'DEN'],['Luca Bellini',48,'SUI']],
+ [['Pierre Lacombe',25,'FRA'],['Arvid Nyström',37,'SWE']]];
+const DRIVERS=DRV.map(t=>t.map(d=>d[0]));
 const DSK=[[1,.96],[.99,.95],[.98,.97],[.99,.96],[.97,.95],[.96,.97],[.98,.94],[.95,.97],[.96,.94],[.95,.96]];
 
 /* ---------- Renderer ---------- */
@@ -385,9 +402,9 @@ strip(-WALL+1,-HW-1.6,.03,i=>{const[k,s]=near(i,25);return k>.009&&s<0?C('#fffff
 /* asfalt med gummispor i midten */
 strip(-HW,HW,.05,i=>asphC,asphTex,5);
 strip(-1.6,1.6,.06,()=>C('#4d4f54'),asphTex,5);
-strip(HW-.5,HW-.25,.07,()=>white);strip(-HW+.25,-HW+.5,.07,()=>white);
-const kerb=i=>near(i,6)[0]>.008?((i>>1)&1?red:white):null;
-strip(HW,HW+1.6,.07,kerb);strip(-HW-1.6,-HW,.07,kerb);
+const lineW=C('#c9c9c6'),kW=C('#c2c2bd'),kR=C('#b3271f');strip(HW-.5,HW-.25,.07,()=>lineW,asphTex,5);strip(-HW+.25,-HW+.5,.07,()=>lineW,asphTex,5);
+const kerb=i=>near(i,6)[0]>.008?((i>>1)&1?kR:kW):null;
+strip(HW,HW+1.6,.07,kerb,asphTex,5);strip(-HW-1.6,-HW,.07,kerb,asphTex,5);
 /* rød-hvite støtputer med reklame, og fangegjerde */
 const SP=[TR.n.toUpperCase(),'NORDLYS RACING','GRAND PRIX','VULKAN MOTORSPORT','KOBRA GP','ATLAS RACING'];
 const barTex=tex(2048,128,(x,w,h)=>{SP.forEach((s,i)=>{x.fillStyle=i%2?'#d91e18':'#1d3f8f';x.fillRect(i*w/SP.length,0,w/SP.length,h);x.fillStyle='#fff';x.font='bold 46px Titillium Web,Arial';x.textAlign='center';x.fillText(s,(i+.5)*w/SP.length,80,w/SP.length-30)})});
@@ -569,11 +586,18 @@ function WING(span,chord,th,camber){const s=new THREE.Shape(),n=14,up=[],dn=[];
  for(let i=0;i<=n;i++){const t=i/n,x=(t-.5)*chord,yt=5*th*(.2969*Math.sqrt(t)-.126*t-.3516*t*t+.2843*t*t*t-.1036*t*t*t*t)*chord,yc=(camber||0)*chord*4*t*(1-t);up.push([x,yc+yt]);dn.push([x,yc-yt])}
  s.moveTo(up[0][0],up[0][1]);for(let i=1;i<=n;i++)s.lineTo(up[i][0],up[i][1]);for(let i=n;i>=0;i--)s.lineTo(dn[i][0],dn[i][1]);
  const e=new THREE.ExtrudeGeometry(s,{depth:span,bevelEnabled:true,bevelThickness:.012,bevelSize:.006,bevelSegments:2,curveSegments:6});e.translate(0,0,-span/2);e.rotateY(Math.PI/2);e.computeVertexNormals();return e}
-function liveryTex(c,a,num){return tex(512,256,(x,w,h)=>{x.fillStyle=c;x.fillRect(0,0,w,h);
- x.fillStyle=a;x.fillRect(0,h*.12,w*.07,h*.76);x.fillRect(w*.93,h*.12,w*.07,h*.76);x.fillRect(w*.43,h*.12,w*.14,h*.76);
+function liveryTex(c,a,num,p,k){p=p||0;k=k||'#ffffff';return tex(512,256,(x,w,h)=>{x.fillStyle=c;x.fillRect(0,0,w,h);
+ const poly=(pts,col)=>{x.fillStyle=col;x.beginPath();pts.forEach(([u,v],i)=>i?x.lineTo(u*w,v*h):x.moveTo(u*w,v*h));x.closePath();x.fill()};
+ if(p==0){x.fillStyle=a;x.fillRect(0,h*.12,w*.07,h*.76);x.fillRect(w*.93,h*.12,w*.07,h*.76);x.fillRect(w*.43,h*.12,w*.14,h*.76)}
+ else if(p==1){x.fillStyle=a;x.fillRect(w*.19,0,w*.12,h);x.fillStyle=k;x.fillRect(w*.175,0,w*.01,h);x.fillRect(w*.315,0,w*.01,h);x.fillStyle=a;x.fillRect(w*.45,h*.55,w*.1,h*.06);x.fillRect(0,h*.55,w*.05,h*.06);x.fillRect(w*.95,h*.55,w*.05,h*.06)}
+ else if(p==2){x.fillStyle=a;x.fillRect(0,0,w,h*.46);poly([[0,.46],[1,.46],[1,.52],[0,.6]],a);x.fillStyle=k;x.fillRect(0,h*.6,w,h*.012)}
+ else if(p==3){poly([[.23,1],[.27,1],[.55,.05],[-.05,.05]],a);poly([[1.23,1],[1.27,1],[1.55,.05],[.95,.05]],a);x.fillStyle=k;x.fillRect(w*.245,0,w*.01,h)}
+ else if(p==4){x.fillStyle=a;x.fillRect(0,h*.3,w,h*.16);x.fillStyle=k;x.fillRect(0,h*.5,w,h*.035);x.fillStyle=a;x.fillRect(w*.22,h*.46,w*.06,h*.54)}
+ else{const g=x.createLinearGradient(0,h,0,0);g.addColorStop(0,c);g.addColorStop(.45,c);g.addColorStop(.85,a);g.addColorStop(1,a);x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle=k;x.fillRect(0,h*.7,w,h*.01)}
  x.fillStyle='#16181c';x.fillRect(w*.64,0,w*.22,h);
  const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(0,0,0,.15)');x.fillStyle=gr;x.fillRect(0,0,w,h);
- if(num){x.save();x.fillStyle='#fff';x.font='900 46px Titillium Web,Arial';x.textAlign='center';x.translate(w*.25,h*.3);x.rotate(Math.PI/2);x.fillText(num,0,16);x.restore()}})}
+ if(num){x.save();x.font='900 46px Titillium Web,Arial';x.textAlign='center';x.translate(w*.25,h*.3);x.rotate(Math.PI/2);x.lineWidth=6;x.strokeStyle='rgba(0,0,0,.55)';x.strokeText(num,0,16);x.fillStyle='#fff';x.fillText(num,0,16);
+  x.font='900 30px Titillium Web,Arial';x.strokeText(num,-150,16);x.fillText(num,-150,16);x.restore()}})}
 const carGeo={};function cg(k,f){return carGeo[k]||(carGeo[k]=f())}
 /* dekk-sidevegg: oppdiktet merke NORDGRIP, farge etter blanding */
 const SWT={};function sideTex(k){if(SWT[k])return SWT[k];const col=['#e3262b','#f2c200','#eeeeee'][k],nm=['MYK','MEDIUM','HARD'][k];
@@ -588,10 +612,10 @@ const SWT={};function sideTex(k){if(SWT[k])return SWT[k];const col=['#e3262b','#
  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return SWT[k]=t}
 const WMAT={};function wheelMats(k){if(WMAT[k])return WMAT[k];return WMAT[k]={side:new THREE.MeshStandardMaterial({map:sideTex(k),transparent:true,roughness:.85,metalness:0,side:THREE.DoubleSide}),
  rim:new THREE.MeshStandardMaterial({color:0x9a9ea6,metalness:.85,roughness:.3}),rimD:new THREE.MeshStandardMaterial({color:0x5c6068,metalness:.8,roughness:.35}),inner:new THREE.MeshStandardMaterial({color:0x1b1c20,metalness:.4,roughness:.7,side:THREE.DoubleSide}),nut:new THREE.MeshStandardMaterial({color:0x26282d,metalness:.6,roughness:.4})}}
-function makeCar(c,a,num){
+function makeCar(c,a,num,me,p,k){
  const g=new THREE.Group();
  const P=THREE.MeshPhysicalMaterial?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial;
- const lv=new P({map:liveryTex(c,a,num),metalness:.3,roughness:.28,clearcoat:1,clearcoatRoughness:.06});
+ const lv=new P({map:liveryTex(c,a,num,p,k),metalness:.3,roughness:.28,clearcoat:1,clearcoatRoughness:.06});
  const paint=new P({color:c,metalness:.3,roughness:.28,clearcoat:1,clearcoatRoughness:.06}),acc=new P({color:a,metalness:.3,roughness:.3,clearcoat:.8,clearcoatRoughness:.1});
  const carbon=new THREE.MeshStandardMaterial({color:0x15171b,metalness:.45,roughness:.38}),tyre=new THREE.MeshStandardMaterial({color:0x1c1c1e,roughness:.88}),chrome=new THREE.MeshStandardMaterial({color:0x9aa0a8,metalness:.9,roughness:.25});
  const add=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
@@ -627,7 +651,7 @@ function makeCar(c,a,num){
  for(const sx of[-1,1]){add(cg('mst2',()=>TUBE([[0,0,0],[.08,.03,0],[.14,.06,0]],.012,8)),carbon,sx>0?.36:-.36,.74,.95,0,sx>0?0:Math.PI);
   add(cg('mir2',()=>{const m=new THREE.SphereGeometry(.1,16,10);m.scale(1,.45,.35);return m}),paint,sx*.55,.8,.95)}
  /* hjul */
- const wheels=[];const cmp=num==='27'?0:((parseInt(num,10)||0)*7)%3,WM=wheelMats(cmp);
+ const wheels=[];const cmp=me?0:((parseInt(num,10)||0)*7)%3,WM=wheelMats(cmp);
  for(const[x,z,r,w]of[[.84,1.9,.36,.37],[-.84,1.9,.36,.37],[.82,-1.72,.37,.44],[-.82,-1.72,.37,.44]]){
   const piv=new THREE.Group();piv.position.set(x,r,z);g.add(piv);const spin=new THREE.Group();piv.add(spin);
   const tg=cg('ty2'+w,()=>{const pr=[];const h=w/2;pr.push([r*.7,-h]);for(let k=0;k<=8;k++){const t=k/8*Math.PI/2;pr.push([r-.05+Math.sin(t)*.05,-h+.05-Math.cos(t)*.05])}for(let k=0;k<=8;k++){const t=k/8*Math.PI/2;pr.push([r-.05+Math.cos(t)*.05,h-.05+Math.sin(t)*.05])}pr.push([r*.7,h]);
@@ -665,7 +689,8 @@ const LIN=new WeakSet();
 function linMat(m){if(!m||LIN.has(m))return;LIN.add(m);if(m.isShaderMaterial)return;if(m.color)m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear()}
 function linObj(o){o.traverse(n=>{if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(linMat)})}
 
-let car=makeCar(TEAMS[0].c,TEAMS[0].a,'27');scene.add(car);
+function teamCar(ti,di,me){const t=TEAMS[ti],d=DRV[ti][di];return makeCar(t.c,t.a,String(d[1]),me,t.p,t.k)}
+let car=teamCar(0,0,true);scene.add(car);
 
 /* bremsespor */
 const SKN=600,skid=new THREE.InstancedMesh(new THREE.PlaneGeometry(.38,1.4).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.55,depthWrite:false}),SKN);
@@ -838,7 +863,7 @@ function calibrate(){const key=trackIdx+'w'+wx;if(REFS[key]==null){const r=simLa
 const DIFF=[1.075,1.03,1.0];
 const QN=['Q1','Q2','Q3'],QCUT=[15,10,10];
 let rs=Date.now()%100000+1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
-function buildField(){const f=[];TEAMS.forEach((t,ti)=>DRIVERS[ti].forEach((n,di)=>f.push({n:n=='DU'?'Du':n,team:t.n,c:t.c,me:n=='DU',sk:t.s*.7+DSK[ti][di]*.3,out:false,times:[null,null,null],shape:rnd()})));return f}
+function buildField(){const f=[];TEAMS.forEach((t,ti)=>DRIVERS[ti].forEach((n,di)=>f.push({n:ti==myCol&&di==myDrv?myName():n,team:t.n,c:t.c,me:ti==myCol&&di==myDrv,sk:t.s*.7+DSK[ti][di]*.3,out:false,times:[null,null,null],shape:rnd()})));return f}
 function rivalTime(r,q){const base=REF*DIFF[game.diff];return base*(1+(1-r.sk)*.12+(rnd()-.5)*.006+(r.shape-.5)*.006-q*.0025)}
 function startQuali(){calibrate();game.field=buildField();game.q=0;sessionIntro()}
 function sessionIntro(){const q=game.q,active=game.field.filter(r=>!r.out).length;game.field.forEach(r=>{if(!r.out&&!r.me)r.times[q]=rivalTime(r,q)});
@@ -896,8 +921,8 @@ function startRun(){
  else if(game.mode=='online'){if(!race.id)race.id=Date.now();setupRace('online',onlineSlot());game.phase='lights';game.lightT=0;game.goAt=4.6;if(!remote.size)flash('Ingen venner på banen ennå<small>du kjører alene</small>',2)}
  else{const slot=room?Math.floor(Math.random()*6):0;place(N-3-slot*5);if(slot){const sd=slot%2?3:-3,n=nor[st.idx];st.x+=n.x*sd;st.z+=n.z*sd}game.phase='lights';game.lightT=0;game.goAt=4.2+Math.random()*.8}
  game.cam=game.cam||0;st.dscore=0;
- const t=TEAMS[myCol];scene.remove(car);car=makeCar(t.c,t.a,'27');scene.add(car);$('who').textContent=myName()+' · #27';document.querySelector('#tl .stripe').style.background=t.c;
- try{localStorage.setItem('fjordring-me',JSON.stringify({n:$('nick').value,c:myCol}))}catch(e){}}
+ const t=TEAMS[myCol];scene.remove(car);car=teamCar(myCol,myDrv,true);scene.add(car);$('who').textContent=myName()+' · #'+DRV[myCol][myDrv][1];document.querySelector('#tl .stripe').style.background=t.c;
+ try{localStorage.setItem('fjordring-me',JSON.stringify({n:$('nick').value,c:myCol,d:myDrv}))}catch(e){}}
 
 let flashT=0;function flash(h,s){if(SIM)return;$('msg').innerHTML=h;flashT=s}
 
@@ -941,12 +966,15 @@ function hud(){
  drawMap()}
 
 /* ---------- Online med venner (room) ---------- */
-let myCol=0;
+let myCol=0,myDrv=0;
 {let me={};try{me=JSON.parse(localStorage.getItem('fjordring-me')||'{}')}catch(e){}
- if(typeof me.n=='string')$('nick').value=me.n.slice(0,16);if(Number.isInteger(me.c)&&me.c>=0&&me.c<TEAMS.length)myCol=me.c;
- $('cols').innerHTML=TEAMS.map((t,i)=>`<button class="sw2${i==myCol?' sel':''}" data-c="${i}" title="${t.n}" aria-label="${t.n}" style="background:${t.c}"></button>`).join('');
- sel('cols','c',v=>myCol=+v)}
-function myName(){return($('nick').value||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,16)||'Fører'}
+ if(typeof me.n=='string')$('nick').value=me.n.slice(0,16);if(Number.isInteger(me.c)&&me.c>=0&&me.c<TEAMS.length)myCol=me.c;if(me.d===0||me.d===1)myDrv=me.d}
+function lum(h){const n=parseInt(h.slice(1),16);return(.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255))/255}
+function teamCards(){$('cols').innerHTML=TEAMS.map((t,i)=>`<div class="tcard${i==myCol?' on':''}"><div class="tlv" style="background:linear-gradient(115deg,${t.c} 0 55%,${t.a} 55% 72%,${t.k} 72% 75%,${t.c} 75%)"></div><b>${t.n}</b>`+
+ DRV[i].map((d,j)=>`<button data-c="${i}" data-d="${j}" class="${i==myCol&&j==myDrv?'sel':''}"><em style="color:${lum(t.c)<.25?t.a:t.c}">${d[1]}</em>${d[0]}<small>${d[2]}</small></button>`).join('')+'</div>').join('')}
+teamCards();
+$('cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;myCol=+b.dataset.c;myDrv=+b.dataset.d;teamCards()},true);
+function myName(){return($('nick').value||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,16)||DRV[myCol][myDrv][0]}
 let room=null;const remote=new Map();let lastSend=0;
 const num=(v,a,b)=>typeof v=='number'&&isFinite(v)&&v>=a&&v<=b?v:null;
 function labelSprite(text,col){const cv=document.createElement('canvas');cv.width=256;cv.height=64;const x=cv.getContext('2d');x.fillStyle='rgba(12,14,22,.8)';x.fillRect(0,8,256,48);x.fillStyle=col;x.fillRect(0,8,8,48);x.fillStyle='#fff';x.font='700 32px Titillium Web,Arial';x.textAlign='center';x.fillText(text,132,44);
@@ -1096,9 +1124,9 @@ function aiPos(c){const sm=((c.s%LEN)+LEN)%LEN,f=sm/SEG,i=Math.floor(f)%N,j=(i+1
  c.mesh.position.set(c.x,0,c.z);c.mesh.rotation.y=head[i]-Math.atan2(c.dl||0,Math.max(4,c.v*.05))}
 function setupRace(kind,slot){
  clearAI();race.on=true;race.kind=kind;race.done=false;race.myFt=null;race.t0=0;
- if(kind=='race'){const pool=[];TEAMS.forEach((t,ti)=>DRIVERS[ti].forEach((n,di)=>{if(n!='DU')pool.push({n,t,ti,sk:t.s*.7+DSK[ti][di]*.3})}));
+ if(kind=='race'){const pool=[];TEAMS.forEach((t,ti)=>DRIVERS[ti].forEach((n,di)=>{if(!(ti==myCol&&di==myDrv))pool.push({n,t,ti,di,sk:t.s*.7+DSK[ti][di]*.3})}));
   pool.sort(()=>Math.random()-.5);const nine=pool.slice(0,9).sort((a,b)=>b.sk-a.sk);
-  let k=0;for(const r of nine){if(k==slot)k++;const g=gridSpot(k);const m=makeCar(r.t.c,r.t.a,String(10+k));scene.add(m);
+  let k=0;for(const r of nine){if(k==slot)k++;const g=gridSpot(k);const m=teamCar(r.ti,r.di);scene.add(m);
    const c={n:r.n,team:r.t.n,col:r.t.c,s:g.s,lat:g.sd,tl:g.sd,v:0,f:1/(DIFF[game.diff]*(1+(1-r.sk)*.12))*(1+(Math.random()-.5)*.01),mesh:m,ft:null,dl:0};aiPos(c);race.ai.push(c);k++}}
  placeGrid(slot)}
 function aiStep(c,dt,racing){
@@ -1258,7 +1286,7 @@ try{const W2=renderer.capabilities.isWebGL2,ty=W2?THREE.HalfFloatType:THREE.Unsi
  const mk=(w,h,ms)=>{const o={type:ty,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:!!ms};const r=ms&&W2&&THREE.WebGLMultisampleRenderTarget?new THREE.WebGLMultisampleRenderTarget(w,h,o):new THREE.WebGLRenderTarget(w,h,o);if(ms&&r.samples!==undefined)r.samples=4;return r};
  POST.rt=mk(4,4,true);POST.b1=mk(4,4);POST.b2=mk(4,4);
  const vs='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
- POST.bright=new THREE.ShaderMaterial({uniforms:{t:{value:null}},vertexShader:vs,depthTest:false,depthWrite:false,fragmentShader:'uniform sampler2D t;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(.75,1.6,l),1.);}'});
+ POST.bright=new THREE.ShaderMaterial({uniforms:{t:{value:null}},vertexShader:vs,depthTest:false,depthWrite:false,fragmentShader:'uniform sampler2D t;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(.95,1.9,l),1.);}'});
  POST.blur=new THREE.ShaderMaterial({uniforms:{t:{value:null},dir:{value:new THREE.Vector2()}},vertexShader:vs,depthTest:false,depthWrite:false,fragmentShader:'uniform sampler2D t;uniform vec2 dir;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb*.227;c+=(texture2D(t,vUv+dir*1.385).rgb+texture2D(t,vUv-dir*1.385).rgb)*.316;c+=(texture2D(t,vUv+dir*3.231).rgb+texture2D(t,vUv-dir*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}'});
  POST.fin=new THREE.ShaderMaterial({uniforms:{px:{value:new THREE.Vector2(1,1)},tD:{value:null},tB:{value:null},bloom:{value:.35},expo:{value:1},speed:{value:0},time:{value:0},grain:{value:.025},sat:{value:.9},con:{value:1.06},res:{value:new THREE.Vector2(1,1)}},vertexShader:vs,depthTest:false,depthWrite:false,
   fragmentShader:'uniform sampler2D tD,tB;uniform float bloom,expo,speed,time,grain,sat,con;uniform vec2 res,px;varying vec2 vUv;'+
@@ -1307,26 +1335,26 @@ function shotsRun(list){
  if(typeof renderer=='undefined')return;
  const pr=renderer.getPixelRatio(),W=640,H=400;renderer.setPixelRatio(1);renderer.setSize(W,H,false);
  const vis=car.visible;car.visible=false;const gv=ghostCar&&ghostCar.visible;
- const tm=TEAMS[myCol],T=k=>TEAMS[(myCol+k)%TEAMS.length];const made=[];const mk=(t,n)=>{const m=makeCar(t.c,t.a,n);made.push(m);return m};
+ const tm=TEAMS[myCol],T=k=>TEAMS[(myCol+k)%TEAMS.length];const made=[];const mk=(t,n,me)=>{const ti=TEAMS.indexOf(t),di=me?myDrv:(ti+1)%2;const m=teamCar(ti,di,me);made.push(m);return m};
  const ci=cornerIdx(),si=straightIdx();
  try{for(const k of list){
-  if(k=='race'){const cs=[];for(let j=0;j<6;j++){const g=gridSpot(j);const m=mk(j==2?tm:T(j+1),j==2?'27':String(10+j));putCar(m,g.i,g.sd);cs.push(m)}
+  if(k=='race'){const cs=[];for(let j=0;j<6;j++){const g=gridSpot(j);const m=mk(j==2?tm:T(j+1),0,j==2);putCar(m,g.i,g.sd);cs.push(m)}
    const g0=gridSpot(0);SHOT.race=snap(cs,wpt(g0.i,10,-3.2,1.05),wpt(g0.i,-22,0,.7),44,W,H)}
-  else if(k=='quali'){const m=mk(tm,'27');putCar(m,ci,0);SHOT.quali=snap([m],wpt(ci,7,-4.5,.75),wpt(ci,-1,0,.55),40,W,H)}
-  else if(k=='tt'){const m=mk(tm,'27');putCar(m,si,-1.2);const g=ghostMesh();g.visible=true;putCar(g,si+3,2);SHOT.tt=snap([m],wpt(si,-9,-3,2.4),wpt(si,10,.5,.8),50,W,H);g.visible=false}
-  else if(k=='online'){const a=mk(tm,'27'),b=mk(T(3),'8'),c=mk(T(6),'44');putCar(a,si,-2.6);putCar(b,si+1,2.6);putCar(c,si-6,0);SHOT.online=snap([a,b,c],wpt(si,11,0,1.3),wpt(si,-4,0,.6),46,W,H)}
-  else if(k=='practice'){const m=mk(tm,'27');putCar(m,ci-30,0);SHOT.practice=snap([m],wpt(ci-30,-34,22,15),wpt(ci-30,25,0,0),55,W,H)}
-  else if(k=='garage'){const m=mk(tm,'27');putCar(m,si,0);SHOT.garage=snap([m],wpt(si,6.2,-4.6,1.35),wpt(si,-.4,0,.4),40,W,H)}}}
+  else if(k=='quali'){const m=mk(tm,0,1);putCar(m,ci,0);SHOT.quali=snap([m],wpt(ci,7,-4.5,.75),wpt(ci,-1,0,.55),40,W,H)}
+  else if(k=='tt'){const m=mk(tm,0,1);putCar(m,si,-1.2);const g=ghostMesh();g.visible=true;putCar(g,si+3,2);SHOT.tt=snap([m],wpt(si,-9,-3,2.4),wpt(si,10,.5,.8),50,W,H);g.visible=false}
+  else if(k=='online'){const a=mk(tm,0,1),b=mk(T(3),'8'),c=mk(T(6),'44');putCar(a,si,-2.6);putCar(b,si+1,2.6);putCar(c,si-6,0);SHOT.online=snap([a,b,c],wpt(si,11,0,1.3),wpt(si,-4,0,.6),46,W,H)}
+  else if(k=='practice'){const m=mk(tm,0,1);putCar(m,ci-30,0);SHOT.practice=snap([m],wpt(ci-30,-34,22,15),wpt(ci-30,25,0,0),55,W,H)}
+  else if(k=='garage'){const m=mk(tm,0,1);putCar(m,si,0);SHOT.garage=snap([m],wpt(si,6.2,-4.6,1.35),wpt(si,-.4,0,.4),40,W,H)}}}
  catch(e){console.warn('forsidebilder',e)}
  for(const m of made)freeCar(m);car.visible=vis;if(ghostCar)ghostCar.visible=!!gv;
  renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);
  for(const el of document.querySelectorAll('[data-shot]'))if(SHOT[el.dataset.shot])el.style.backgroundImage='url('+SHOT[el.dataset.shot]+')';
  if(SHOT.garage)$('garageShot').style.backgroundImage='url('+SHOT.garage+')'}
 function menuShots(force){if(!force&&shotTrack===trackIdx)return;shotTrack=trackIdx;setTimeout(()=>shotsRun(['race','quali','tt','online','practice']),30)}
-function garageShot(){if(shotCol===myCol)return;shotCol=myCol;shotsRun(['garage'])}
-function meLabel(){$('meName').textContent=myName();$('meCol').style.background=TEAMS[myCol].c;$('teamName').textContent=TEAMS[myCol].n}
+function garageShot(){if(shotCol===myCol*2+myDrv)return;shotCol=myCol*2+myDrv;shotsRun(['garage'])}
+function meLabel(){$('meName').textContent=myName();$('meCol').style.background=TEAMS[myCol].c;$('teamName').textContent=TEAMS[myCol].n+' · '+DRV[myCol][myDrv][0]+' ('+DRV[myCol][myDrv][2]+')';$('carNr').textContent='#'+DRV[myCol][myDrv][1]}
 $('nick').addEventListener('input',meLabel);
-$('cols').addEventListener('click',e=>{if(!e.target.closest('button'))return;meLabel();const t=TEAMS[myCol];scene.remove(car);car=makeCar(t.c,t.a,'27');scene.add(car);garageShot();shotTrack=-1;menuShots()});
+$('cols').addEventListener('click',e=>{if(!e.target.closest('button'))return;meLabel();scene.remove(car);car=teamCar(myCol,myDrv,true);scene.add(car);garageShot();shotTrack=-1;menuShots()});
 meLabel();
 menuShots();
 window.__game={game,st,startQuali,startRun,endSession};
