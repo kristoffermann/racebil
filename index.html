@@ -575,6 +575,19 @@ function liveryTex(c,a,num){return tex(512,256,(x,w,h)=>{x.fillStyle=c;x.fillRec
  const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(0,0,0,.15)');x.fillStyle=gr;x.fillRect(0,0,w,h);
  if(num){x.save();x.fillStyle='#fff';x.font='900 46px Titillium Web,Arial';x.textAlign='center';x.translate(w*.25,h*.3);x.rotate(Math.PI/2);x.fillText(num,0,16);x.restore()}})}
 const carGeo={};function cg(k,f){return carGeo[k]||(carGeo[k]=f())}
+/* dekk-sidevegg: oppdiktet merke NORDGRIP, farge etter blanding */
+const SWT={};function sideTex(k){if(SWT[k])return SWT[k];const col=['#e3262b','#f2c200','#eeeeee'][k],nm=['MYK','MEDIUM','HARD'][k];
+ const t=tex(512,512,(x,w,h)=>{const C=256,R=256,ri=R*.70/.985;x.clearRect(0,0,w,h);
+  x.fillStyle='#17171a';x.beginPath();x.arc(C,C,R,0,7);x.arc(C,C,ri,0,7,true);x.fill('evenodd');
+  const g=x.createRadialGradient(C,C,ri,C,C,R);g.addColorStop(0,'rgba(255,255,255,.05)');g.addColorStop(.5,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,.06)');x.fillStyle=g;x.beginPath();x.arc(C,C,R,0,7);x.arc(C,C,ri,0,7,true);x.fill('evenodd');
+  x.strokeStyle=col;x.lineWidth=12;x.lineCap='round';const rb=R*.86;for(const a0 of[-.95,Math.PI-.95+1.9-1.9]){}
+  for(const[a0,a1]of[[-2.8,-2.12],[-1.02,-.34],[.34,1.02],[2.12,2.8]]){x.beginPath();x.arc(C,C,rb,a0+Math.PI/2*0,a1);x.stroke()}
+  const arcText=(txt,rad,mid,inv,size)=>{x.save();x.font='900 '+size+'px Titillium Web,Arial';x.fillStyle=col;x.textAlign='center';x.textBaseline='middle';
+   const sp=size*.62/rad,n=txt.length;for(let i=0;i<n;i++){const a=mid+(inv?-1:1)*(i-(n-1)/2)*sp;x.save();x.translate(C+Math.cos(a)*rad,C+Math.sin(a)*rad);x.rotate(a+(inv?-Math.PI/2:Math.PI/2));x.fillText(txt[i],0,0);x.restore()}x.restore()};
+  arcText('NORDGRIP',R*.86,-Math.PI/2,false,30);arcText(nm,R*.86,Math.PI/2,true,30)});
+ t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return SWT[k]=t}
+const WMAT={};function wheelMats(k){if(WMAT[k])return WMAT[k];return WMAT[k]={side:new THREE.MeshStandardMaterial({map:sideTex(k),transparent:true,roughness:.85,metalness:0,side:THREE.DoubleSide}),
+ rim:new THREE.MeshStandardMaterial({color:0x9a9ea6,metalness:.85,roughness:.3}),rimD:new THREE.MeshStandardMaterial({color:0x5c6068,metalness:.8,roughness:.35}),inner:new THREE.MeshStandardMaterial({color:0x1b1c20,metalness:.4,roughness:.7,side:THREE.DoubleSide}),nut:new THREE.MeshStandardMaterial({color:0x26282d,metalness:.6,roughness:.4})}}
 function makeCar(c,a,num){
  const g=new THREE.Group();
  const P=THREE.MeshPhysicalMaterial?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial;
@@ -614,15 +627,20 @@ function makeCar(c,a,num){
  for(const sx of[-1,1]){add(cg('mst2',()=>TUBE([[0,0,0],[.08,.03,0],[.14,.06,0]],.012,8)),carbon,sx>0?.36:-.36,.74,.95,0,sx>0?0:Math.PI);
   add(cg('mir2',()=>{const m=new THREE.SphereGeometry(.1,16,10);m.scale(1,.45,.35);return m}),paint,sx*.55,.8,.95)}
  /* hjul */
- const wheels=[];const wall=new THREE.MeshBasicMaterial({color:0xf2c200}),cover=new THREE.MeshStandardMaterial({color:0x23262c,metalness:.7,roughness:.32});
+ const wheels=[];const cmp=num==='27'?0:((parseInt(num,10)||0)*7)%3,WM=wheelMats(cmp);
  for(const[x,z,r,w]of[[.84,1.9,.36,.37],[-.84,1.9,.36,.37],[.82,-1.72,.37,.44],[-.82,-1.72,.37,.44]]){
   const piv=new THREE.Group();piv.position.set(x,r,z);g.add(piv);const spin=new THREE.Group();piv.add(spin);
   const tg=cg('ty2'+w,()=>{const pr=[];const h=w/2;pr.push([r*.7,-h]);for(let k=0;k<=8;k++){const t=k/8*Math.PI/2;pr.push([r-.05+Math.sin(t)*.05,-h+.05-Math.cos(t)*.05])}for(let k=0;k<=8;k++){const t=k/8*Math.PI/2;pr.push([r-.05+Math.cos(t)*.05,h-.05+Math.sin(t)*.05])}pr.push([r*.7,h]);
    const l=new THREE.LatheGeometry(pr.map(([a,b])=>new THREE.Vector2(a,b)),40);l.rotateZ(Math.PI/2);return l});
   const t=new THREE.Mesh(tg,tyre);t.castShadow=true;spin.add(t);
-  for(const s of[-1,1]){const ring=new THREE.Mesh(cg('ring'+w,()=>new THREE.TorusGeometry(r*.84,.01,4,40)),wall);ring.rotation.y=Math.PI/2;ring.position.x=s*(w/2+.002);spin.add(ring);
-   const cv=new THREE.Mesh(cg('cov3'+w,()=>{const R=r*.72/Math.sin(.6),q=new THREE.SphereGeometry(R,32,6,0,Math.PI*2,0,.6);q.translate(0,-R*Math.cos(.6),0);q.scale(1,.4,1);q.rotateZ(-Math.PI/2);return q}),cover);cv.rotation.y=s>0?0:Math.PI;cv.position.x=s*(w/2-.01);spin.add(cv);
-   const hub=new THREE.Mesh(cg('hub',()=>new THREE.CircleGeometry(.07,16)),chrome);hub.rotation.y=s*Math.PI/2;hub.position.x=s*(w/2+.01);spin.add(hub)}
+  {const inr=new THREE.Mesh(cg('barrel'+w,()=>{const q=new THREE.CylinderGeometry(r*.7,r*.7,w*.92,32,1,true);q.rotateZ(Math.PI/2);return q}),WM.inner);spin.add(inr);
+   const back=new THREE.Mesh(cg('back'+w,()=>{const q=new THREE.CircleGeometry(r*.69,28);return q}),WM.inner);back.rotation.y=Math.PI/2;spin.add(back)}
+  for(const s of[-1,1]){const sd=new THREE.Mesh(cg('swall'+w,()=>new THREE.RingGeometry(r*.70,r*.985,48,1)),WM.side);sd.rotation.y=s*Math.PI/2;sd.position.x=s*(w/2+.004);spin.add(sd);
+   const lip=new THREE.Mesh(cg('lip'+w,()=>new THREE.TorusGeometry(r*.7,.014,8,40)),WM.rim);lip.rotation.y=Math.PI/2;lip.position.x=s*(w/2-.005);spin.add(lip);
+   const face=new THREE.Group();face.position.x=s*(w/2-.05);spin.add(face);
+   for(let k=0;k<10;k++){const sp=new THREE.Mesh(cg('spoke',()=>{const q=new THREE.BoxGeometry(.018,r*.6,.026);q.translate(0,r*.35,0);return q}),WM.rim);sp.rotation.x=k*Math.PI/5+(k%2?.13:-.13);sp.rotation.y=0;face.add(sp)}
+   const hub=new THREE.Mesh(cg('hub2',()=>{const q=new THREE.CylinderGeometry(.075,.085,.05,20);q.rotateZ(Math.PI/2);return q}),WM.rimD);hub.position.x=s*.01;face.add(hub);
+   const nut=new THREE.Mesh(cg('nut',()=>{const q=new THREE.CylinderGeometry(.035,.035,.03,6);q.rotateZ(Math.PI/2);return q}),WM.nut);nut.position.x=s*.04;face.add(nut)}
   wheels.push(piv);
   const sx=Math.sign(x),ax=Math.abs(x);for(const[dy,dz]of[[.1,.14],[-.05,-.14]]){add(cg('arm3'+sx+ax+dy+dz+z,()=>TUBE([[sx*.36,r+dy,z+dz*1.6],[sx*(ax-.04),r+dy*.6,z]],.016,4)),carbon)}}
  /* ratt med skjerm (synlig i cockpit) */
