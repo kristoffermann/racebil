@@ -106,7 +106,7 @@ tr.cut td{border-bottom:2px solid var(--red)}
 .mc .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cards:hover .mc.sel:not(:hover){flex:1}
 .cards:hover .mc.sel:not(:hover) i{filter:grayscale(.65) brightness(.7);transform:skewX(9deg)}
-body:has(#menu.show) .hud{display:none!important}
+body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 .mc .t b{font:900 italic clamp(18px,1.75vw,25px)/1.05 "Titillium Web",system-ui,sans-serif;text-transform:uppercase}
 .mc .t small{font-size:14px;font-weight:600;opacity:.85}
 .mc .tag{position:absolute;top:14px;left:26px;transform:skewX(9deg);background:var(--teal);color:#06231f;font-weight:900;font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:2px 10px}
@@ -152,6 +152,19 @@ body:has(#menu.show) .hud{display:none!important}
 @media (max-width:1100px){#keys{display:none}}
 #drs{right:auto;left:calc(50% + 178px);bottom:20px}
 #rain{position:fixed;inset:0;pointer-events:none;z-index:1;display:none;background:linear-gradient(180deg,rgba(120,130,145,.18),rgba(120,130,145,0) 40%)}
+
+/* party-lobby */
+.lob{width:min(640px,100%)}
+.codebig{display:flex;align-items:center;gap:8px 18px;background:#0f1320;border:2px dashed var(--teal);border-radius:8px;padding:12px 16px;margin-bottom:14px;flex-wrap:wrap}
+.codebig span{font-size:12px;letter-spacing:2px;opacity:.7;font-weight:700;width:100%}
+.codebig b{font:900 44px/1 "Titillium Web",system-ui,sans-serif;letter-spacing:10px;color:var(--teal)}
+#codeIn{text-transform:uppercase;letter-spacing:8px;font-weight:900;font-size:26px;width:210px;text-align:center}
+#lobList{margin:4px 0 10px}
+#lobList .pl{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #232a3d;font-weight:700}
+#lobList .pl i{width:14px;height:14px;border-radius:50%;flex:none}
+#lobList .pl em{margin-left:auto;font-style:normal;font-size:12px;font-weight:900;letter-spacing:1px;background:var(--red);padding:1px 8px;border-radius:3px}
+#lobList .pl.me{background:rgba(0,194,168,.14)}
+.wait{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--teal);margin-right:8px;animation:drsP .7s infinite alternate}
 </style>
 </head>
 <body>
@@ -188,7 +201,7 @@ body:has(#menu.show) .hud{display:none!important}
 </div>
 <div class="row2">
 <div class="tile"><h3 id="modeH">Fri trening</h3><p class="note" id="modeinfo" style="margin:0 0 8px;opacity:.85">Kjør fritt, øv på banen og drift.</p><div class="btns" style="margin-top:0"><button class="go" id="startBtn">Kjør</button></div></div>
-<div class="tile"><h3>Spill med venner</h3><div class="btns"><button id="hostBtn">Lag bane for venner</button></div><div class="seg" id="linkbox" style="display:none"><input type="text" id="link" readonly aria-label="Lenke til banen"><button id="copyBtn">Kopier lenke</button></div><p class="note" id="onlinenote">Lag en bane og send lenken til vennene dine. Ingen innlogging trengs.</p><p class="note" id="loadnote"></p></div>
+<div class="tile"><h3>Spill med venner</h3><div class="btns" style="margin-top:0"><button class="go" id="hostBtn">Lag party</button><button id="joinBtn">Join party</button></div><p class="note" id="onlinenote">Lag et party og del koden med vennene dine. Ingen innlogging trengs.</p><p class="note" id="loadnote"></p></div>
 <div class="tile"><h3>Motstandere</h3><div class="seg" id="diffs"><button data-d="0">Lett</button><button data-d="1" class="sel">Middels</button><button data-d="2">Vanskelig</button></div></div>
 </div>
 </section>
@@ -216,6 +229,20 @@ body:has(#menu.show) .hud{display:none!important}
 <header><h2 id="infoH"></h2><p id="infoS"></p></header>
 <div class="in"><div id="infoB"></div><div class="btns" id="infoBtns"></div></div>
 </div></div>
+
+<div class="ov" id="lobby"><div class="card lob">
+<header><h2 id="lobH">Party</h2><p id="lobS">Venterom</p></header>
+<div class="in">
+<div id="lobJoin"><div class="lbl">Skriv inn party-koden du fikk av verten</div><div class="seg"><input type="text" id="codeIn" maxlength="5" placeholder="KODE" autocomplete="off" aria-label="Party-kode"><button class="go" id="codeGo">Bli med</button></div></div>
+<div id="lobRoom" style="display:none">
+<div class="codebig"><span>PARTY-KODE · DEL DENNE MED VENNENE DINE</span><b id="lobCode">-----</b><button id="copyCode">Kopier kode</button></div>
+<div class="seg" id="linkbox" style="display:none"><input type="text" id="link" readonly aria-label="Lenke til partyet"><button id="copyBtn">Kopier lenke</button></div>
+<div class="lbl">Bane</div><div class="seg" id="lobTracks"></div>
+<div class="lbl" id="lobCount">Spillere</div><div id="lobList"></div>
+</div>
+<p class="note" id="lobNote"></p>
+<div class="btns"><button class="go" id="lobStart" style="display:none">Start løpet</button><button id="lobLeave">Forlat party</button></div>
+</div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -798,7 +825,7 @@ function showGrid(){
 function showInfo(h,s,b,btns){$('infoH').textContent=h;$('infoS').textContent=s;$('infoB').innerHTML=b;
  const bx=$('infoBtns');bx.innerHTML='';btns.forEach(([t,f],i)=>{const e=document.createElement('button');e.textContent=t;if(!i)e.className='go';e.onclick=f;bx.appendChild(e)});
  $('menu').classList.remove('show');$('info').classList.add('show');game.phase=game.phase=='run'?'done':game.phase;setTimeout(()=>bx.firstChild?.focus(),50)}
-function openMenu(){game.phase='menu';race.on=false;clearAI();$('info').classList.remove('show');$('menu').classList.add('show');(document.querySelector('#modes .sel')||$('startBtn')).focus();menuShots()}
+function openMenu(){game.phase='menu';race.on=false;clearAI();$('info').classList.remove('show');$('menu').classList.add('show');(document.querySelector('#modes .sel')||$('startBtn')).focus();menuShots();if(NET.peer)showLobby(NET.conns.size||NET.host?'room':'join')}
 function sel(id,attr,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('sel',x==b);fn(b.dataset[attr])})}
 const MINFO={practice:'Kjør fritt, øv på banen og drift.',tt:'Sett din raskeste runde. Spøkelsesbilen viser rekorden din, og tiden havner på poengtavlen.',race:'Tre runder mot ni datastyrte biler. Du starter som nummer seks og får poeng etter plassering.',quali:'Q1, Q2 og Q3 mot 19 rivaler, slik som en ekte kvalifisering.',online:'Tre runder mot vennene dine som har spillet åpent på samme bane. Alle starter samtidig.'};
 sel('modes','m',v=>{game.mode=v;$('modeinfo').textContent=MINFO[v];$('modeH').textContent=MNAME[v]});
@@ -814,7 +841,7 @@ function switchTrack(i){if(i===trackIdx||$('tracks').dataset.lock)return;race.on
 $('startBtn').onclick=()=>{initSound();game.mode=='quali'?startQuali():game.mode=='online'?startOnline():startRun()};
 $('boardBtn').onclick=showBoard;
 function startRun(){
- initSound();$('menu').classList.remove('show');$('info').classList.remove('show');
+ initSound();$('menu').classList.remove('show');$('lobby').classList.remove('show');NET.lobby=false;$('info').classList.remove('show');
  game.lap=1;game.last=null;game.best=null;game.timed=false;game.half=false;game.lapDirty=false;game.qLaps=0;game.qBest=null;
  const MN={practice:'Fri trening',tt:'Tidsprøve',race:'Quick race',online:'Online løp',quali:'Kvalifisering '+QN[game.q]};
  $('mode').textContent=TR.n+' · '+MN[game.mode];
@@ -900,7 +927,7 @@ function updateRemote(dt,now){
   r.ch+=wrap(d.h-r.ch)*f;r.mesh.position.set(r.cx,0,r.cz);r.mesh.rotation.y=r.ch;
   for(const w of r.mesh.userData.wheels)w.children[0].rotation.x+=Math.min(d.v||0,7.5)*dt/.36}
  for(const[k,r]of remote)if(!seen.has(k)){scene.remove(r.mesh);remote.delete(k)}
- if(now-lastSend>50&&game.phase!='menu'){lastSend=now;
+ if(now-lastSend>50&&(game.phase!='menu'||NET.lobby=='room')){lastSend=now;
   room.presence({c:{x:+st.x.toFixed(2),z:+st.z.toFixed(2),h:+st.h.toFixed(3),vh:+st.vh.toFixed(3),v:+st.v.toFixed(2)},k:myCol,t:trackIdx,n:myName(),go:race.goSend,rg:race.on&&race.kind=='online'?race.id:null,rp:race.on&&race.kind=='online'?Math.round(race.pS):null,rf:race.on&&race.kind=='online'&&race.myFt!=null?+race.myFt.toFixed(3):null,b:STATS.b[trackIdx]!=null?+STATS.b[trackIdx].toFixed(3):game.best!=null?+game.best.toFixed(3):null,d:st.dscore}).catch(()=>{})}}
 function bumpRemote(){if(SIM)return;for(const r of remote.values()){const dx=st.x-r.cx,dz=st.z-r.cz,q=dx*dx+dz*dz;if(q<4.4&&q>1e-4){const l=Math.sqrt(q),push=(2.1-l);st.x+=dx/l*push;st.z+=dz/l*push;st.v*=.97}}}
 function drawOnline(){const el=$('online');if(!room||!remote.size){el.style.display='none';return}
@@ -913,7 +940,7 @@ const NET={map:new Map(),me:{},peer:null,conns:new Set(),host:false,code:null,my
  peers(){return[...this.map.values()]},
  presence(p){Object.assign(this.me,p);netSend();return Promise.resolve()}};
 const qs=new URLSearchParams(location.search);
-function netStatus(t){$('onlinenote').textContent=t}
+function netStatus(t){$('onlinenote').textContent=t;$('lobNote').textContent=t}
 function peerOpts(){const h=qs.get('peerhost');if(!h)return{debug:0};const[host,port]=h.split(':');return{host,port:+port||9000,path:'/',secure:false,debug:0}}
 function netSend(){if(!NET.peer)return;
  if(NET.host){const list=[{id:NET.myId,p:NET.me},...[...NET.map.entries()].map(([id,v])=>({id,p:v.presence}))];const msg=JSON.stringify({t:'all',list});for(const c of NET.conns)if(c.open)try{c.send(msg)}catch(e){}}
@@ -923,8 +950,8 @@ function onData(c,raw){if(typeof raw!='string'||raw.length>8000)return;let m;try
  if(NET.host&&m.t=='me')entry(c.peer,m.p);
  if(!NET.host&&m.t=='all'&&Array.isArray(m.list)){const seen=new Set();for(const it of m.list.slice(0,32)){if(!it||it.id===NET.myId)continue;entry(it.id,it.p);seen.add(it.id)}for(const k of[...NET.map.keys()])if(!seen.has(k))NET.map.delete(k)}}
 function wire(c){NET.conns.add(c);c.on('data',d=>onData(c,d));
- c.on('open',()=>{if(!NET.host)netStatus('Koblet til vennens bane (kode '+NET.code+'). Trykk Kjør!')});
- c.on('close',()=>{NET.conns.delete(c);NET.map.delete(c.peer);if(!NET.host){NET.map.clear();netStatus('Mistet forbindelsen til verten. Last siden på nytt for å prøve igjen.');flash('Frakoblet',1.5)}});
+ c.on('open',()=>{if(!NET.host){showLobby('room');netStatus('Du er med i partyet. Venter på at verten trykker Start …')}});
+ c.on('close',()=>{NET.conns.delete(c);NET.map.delete(c.peer);if(!NET.host){NET.map.clear();if(game.phase=='menu'){leaveParty();netStatus('Verten forlot partyet.')}else{netStatus('Mistet forbindelsen til verten.');flash('Frakoblet',1.5)}}});
  c.on('error',()=>{})}
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function lockTracks(){$('tracks').dataset.lock=1;for(const b of $('tracks').children)b.disabled=b.dataset.t!=trackIdx}
@@ -932,16 +959,45 @@ function hostGame(tries){if(!window.Peer){netStatus('Online-biblioteket lastet i
  tries=tries||0;let code='';for(let i=0;i<5;i++)code+=ALPH[Math.floor(Math.random()*ALPH.length)];
  const p=new Peer('fjordring-'+code,peerOpts());NET.peer=p;NET.host=true;NET.code=code;netStatus('Lager bane …');
  p.on('open',id=>{NET.myId=id;room=NET;const url=location.origin+location.pathname+'?bane='+code+'&spor='+trackIdx;lockTracks();history.replaceState(null,'','?bane='+code+'&spor='+trackIdx+(qs.get('peerhost')?'&peerhost='+qs.get('peerhost'):''));
-  $('linkbox').style.display='flex';$('link').value=url;netStatus('Banen er klar. Send lenken til vennene dine. Kode: '+code)});
+  $('linkbox').style.display='flex';$('link').value=url;showLobby('room');netStatus('Partyet er klart. Vennene dine trykker Join party og skriver inn koden '+code+'.')});
  p.on('connection',c=>{if(NET.conns.size>=11){c.on('open',()=>c.close());return}wire(c)});
- p.on('error',e=>{if(e.type=='unavailable-id'&&tries<4){p.destroy();hostGame(tries+1)}else netStatus('Kunne ikke lage bane ('+e.type+'). Prøv igjen.')})}
+ p.on('error',e=>{if(e.type=='unavailable-id'&&tries<4){p.destroy();hostGame(tries+1)}else netStatus('Kunne ikke lage party ('+e.type+'). Prøv igjen.')})}
 function joinGame(code){if(!window.Peer){netStatus('Online-biblioteket lastet ikke. Sjekk nettet og last siden på nytt.');return}
- NET.code=code;const p=new Peer(peerOpts());NET.peer=p;netStatus('Kobler til banen '+code+' …');
+ NET.code=code;const p=new Peer(peerOpts());NET.peer=p;netStatus('Kobler til party '+code+' …');
  p.on('open',id=>{NET.myId=id;room=NET;wire(p.connect('fjordring-'+code,{serialization:'raw',reliable:false}))});
- p.on('error',e=>netStatus(e.type=='peer-unavailable'?'Fant ingen bane med kode '+code+'. Verten må ha spillet åpent.':'Tilkoblingsfeil ('+e.type+').'))}
+ p.on('error',e=>{netStatus(e.type=='peer-unavailable'?'Fant ikke noe party med koden '+code+'. Sjekk koden, og at verten har spillet åpent.':'Tilkoblingsfeil ('+e.type+').');try{p.destroy()}catch(x){}NET.peer=null;room=null;if(NET.lobby)showLobby('join')})}
 {const c=(qs.get('bane')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
- if(c.length==5){$('hostBtn').style.display='none';setTimeout(()=>{const sp=+qs.get('spor');if(sp>=0&&sp<TRACKS.length)switchTrack(sp);lockTracks();joinGame(c)},0)}
- $('hostBtn').onclick=()=>{$('hostBtn').style.display='none';hostGame()};
+ if(c.length==5){setTimeout(()=>{showLobby('join');$('codeIn').value=c;joinGame(c)},0)}
+ $('hostBtn').onclick=()=>{initSound();showLobby('room');hostGame()};
+ $('joinBtn').onclick=()=>{initSound();showLobby('join')};
+ const go=()=>{if(NET.peer)return;const k=$('codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);if(k.length!=5){netStatus('Koden har 5 tegn.');return}joinGame(k)};
+ $('codeGo').onclick=go;$('codeIn').addEventListener('keydown',e=>{if(e.key=='Enter')go()});
+ $('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(NET.code||'');$('copyCode').textContent='Kopiert!'}catch(e){}};
+ $('lobLeave').onclick=leaveParty;
+ $('lobStart').onclick=()=>{if(!NET.host)return;hideLobby();game.mode='online';for(const x of $('modes').children)x.classList.toggle('sel',x.dataset.m=='online');initSound();startOnline()};}
+function showLobby(view){NET.lobby=view;$('menu').classList.remove('show');$('lobby').classList.add('show');
+ $('lobJoin').style.display=view=='join'?'':'none';$('lobLeave').textContent=view=='join'?'Tilbake':'Forlat party';$('lobRoom').style.display=view=='room'?'':'none';$('lobStart').style.display=view=='room'&&NET.host?'':'none';
+ $('lobH').textContent=view=='join'?'Join party':NET.host?'Ditt party':'Party '+(NET.code||'');
+ $('lobS').innerHTML=view=='join'?'Skriv inn koden fra verten':'<span class="wait"></span>Venterom · '+(NET.host?'trykk Start løpet når alle er med':'venter på at verten trykker Start');
+ renderLobby();if(view=='join')setTimeout(()=>$('codeIn').focus(),50)}
+function hideLobby(){$('lobby').classList.remove('show');NET.lobby=false}
+function forceTrack(i){if(i===trackIdx)return;delete $('tracks').dataset.lock;switchTrack(i);lockTracks();
+ if(NET.host){$('link').value=location.origin+location.pathname+'?bane='+NET.code+'&spor='+i;history.replaceState(null,'','?bane='+NET.code+'&spor='+i+(qs.get('peerhost')?'&peerhost='+qs.get('peerhost'):''))}}
+function leaveParty(){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.peer=null;NET.conns.clear();NET.map.clear();NET.host=false;NET.code=null;room=null;
+ for(const r of remote.values())scene.remove(r.mesh);remote.clear();delete $('tracks').dataset.lock;for(const b of $('tracks').children)b.disabled=false;
+ $('linkbox').style.display='none';$('copyCode').textContent='Kopier kode';history.replaceState(null,'',location.pathname+(qs.get('peerhost')?'?peerhost='+qs.get('peerhost'):''));
+ hideLobby();netStatus('Lag et party og del koden med vennene dine. Ingen innlogging trengs.');openMenu()}
+function renderLobby(){if(NET.lobby!='room')return;if(room===NET&&game.phase=='menu')NET.presence({k:myCol,t:trackIdx,n:myName()});$('lobCode').textContent=NET.code||'-----';
+ const hostId='fjordring-'+NET.code,rows=[{n:myName()+' (deg)',k:myCol,host:NET.host,me:1}];
+ for(const[id,v]of NET.map){const p=v.presence||{};rows.push({n:typeof p.n=='string'&&p.n?p.n.slice(0,16):'Fører',k:Number.isInteger(p.k)&&p.k>=0&&p.k<TEAMS.length?p.k:0,host:id===hostId,t:p.t})}
+ rows.sort((a,b)=>(b.host?1:0)-(a.host?1:0));
+ const L=$('lobList');L.textContent='';for(const r of rows){const d=document.createElement('div');d.className='pl'+(r.me?' me':'');const c=document.createElement('i');c.style.background=TEAMS[r.k].c;const n=document.createElement('span');n.textContent=r.n;d.append(c,n);if(r.host){const e=document.createElement('em');e.textContent='VERT';d.appendChild(e)}L.appendChild(d)}
+ $('lobCount').textContent='Spillere ('+rows.length+' av 12)';
+ /* gjesten følger vertens bane */
+ if(!NET.host){const h=NET.map.get(hostId);const t=h&&h.presence&&h.presence.t;if(Number.isInteger(t)&&t>=0&&t<TRACKS.length&&t!==trackIdx)forceTrack(t)}
+ const T=$('lobTracks');if(T.dataset.k!==trackIdx+'|'+NET.host){T.dataset.k=trackIdx+'|'+NET.host;T.textContent='';TRACKS.forEach((tr,i)=>{const b=document.createElement('button');b.textContent=tr.n;if(i===trackIdx)b.className='sel';b.disabled=!NET.host;if(NET.host)b.onclick=()=>{forceTrack(i);renderLobby()};T.appendChild(b)})}}
+setInterval(renderLobby,400);
+{
  $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('copyBtn').textContent='Kopiert!'}catch(e){$('link').select()}}}
 
 /* ---------- Statistikk, poeng og grafikk ---------- */
