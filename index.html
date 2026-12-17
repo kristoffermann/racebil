@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fjordring Grand Prix</title>
+<title>Tiedemanns Grand Prix</title>
 <meta name="description" content="Et 3D formelbilspill i nettleseren. Du kjører en formelbil med tastaturet rundt en oppdiktet bane, setter rundetider og kjører kvalifisering i tre runder (Q1, Q2, Q3) mot oppdiktede lag og førere for å avgjøre startgriden. Tre baner, tidsprøve med spøkelsesbil, quick race mot datastyrte biler, online løp med venner, drift og en felles poengtavle. Racingspill i Formel 1-stil med kamera bak bilen, minikart og fartsmåler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -55,6 +55,8 @@ input[type=text]:focus-visible{outline:3px solid var(--teal)}
 .tcard button small{margin-left:auto;opacity:.6;font-size:11px}
 .sw2{width:44px;height:44px;padding:0;border-radius:50%}
 #keys{left:50%;bottom:12px;transform:translateX(-50%);font-size:13px;opacity:.75}
+.pz{min-width:320px;max-width:420px}.pz h2{margin:0 0 4px;font-size:34px;font-style:italic;text-transform:uppercase}.pzb{display:flex;flex-direction:column;gap:8px;margin:10px 0}.pzb button{font-size:17px;padding:12px}
+#pause.show{display:grid;background:rgba(6,8,14,.72)}
 .ov{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:radial-gradient(ellipse at 50% 30%,rgba(0,194,168,.25),transparent 60%),linear-gradient(180deg,rgba(8,10,18,.75),rgba(8,10,18,.95));padding:16px;overflow:auto}
 .ov.show{display:grid}
 .card{width:min(680px,100%);background:#141826;border-radius:10px;overflow:hidden;box-shadow:0 20px 60px #000a}
@@ -198,10 +200,10 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 <div class="hud" id="warn">Utenfor banen</div>
 <div class="hud" id="drift"></div>
 <div class="hud box" id="online"></div>
-<div class="hud" id="keys"><kbd>R</kbd> tilbake på banen · <kbd>C</kbd> kamera · <kbd>E</kbd> DRS · <kbd>Shift</kbd> boost · <kbd>M</kbd> lyd · <kbd>Esc</kbd> meny</div>
+<div class="hud" id="keys"><kbd>R</kbd> tilbake på banen · <kbd>C</kbd> kamera · <kbd>E</kbd> DRS · <kbd>Shift</kbd> boost · <kbd>M</kbd> lyd · <kbd>Esc</kbd> pause</div>
 
 <div class="ov show" id="menu"><div class="fp">
-<div class="top"><div class="logo">Fjordring<b>GP</b></div>
+<div class="top"><div class="logo">Tiedemanns<b>GP</b></div>
 <nav class="tabs" id="tabs" aria-label="Meny"><button data-tab="home" class="on">Løp</button><button data-tab="garage">Garasje</button><button data-tab="set">Innstillinger</button><button id="boardBtn">Poengtavle</button></nav>
 <div class="me"><i id="meCol"></i><span id="meName">Fører</span></div></div>
 
@@ -243,6 +245,9 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 </section>
 </div></div>
 
+<div class="ov" id="pause"><div class="card pz"><h2>Pause</h2><p class="note" id="pzNote"></p>
+<div class="pzb"><button class="go" id="pzGo">Fortsett</button><button id="pzRe">Start på nytt</button><button id="pzSet">Innstillinger</button><button id="pzQuit">Avslutt til menyen</button></div>
+<div id="pzS" style="display:none"><div class="lbl">Lyd</div><input type="range" id="pzVol" min="0" max="100" step="5" style="width:100%"><div class="lbl">Ideallinje</div><div class="seg" id="pzLine"><button data-l="1">På</button><button data-l="0">Av</button></div><div class="lbl">Kamera</div><div class="seg"><button id="pzCam">Bytt kamera (C)</button></div></div></div></div>
 <div class="ov" id="info"><div class="card">
 <header><h2 id="infoH"></h2><p id="infoS"></p></header>
 <div class="in"><div id="infoB"></div><div class="btns" id="infoBtns"></div></div>
@@ -753,7 +758,7 @@ addEventListener('keydown',e=>{if(/Arrow|Space/.test(e.code))e.preventDefault();
  if(e.code=='KeyE')DRS.req=true;
  if(e.code=='KeyM')toggleSound();
  if(e.code=='KeyR'&&game.phase=='run')resetToTrack();
- if(e.code=='Escape'&&game.phase!='menu')openMenu()});
+ if(e.code=='Escape'&&game.phase!='menu'){if($('info').classList.contains('show'))openMenu();else togglePause()}});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
@@ -803,7 +808,7 @@ function nearest(){let best=1e18,bi=st.idx;for(let d=-40;d<=40;d++){const i=(st.
 function botInput(){
  const look=Math.round(5+Math.abs(st.v)*.3/SEG*2.2);
  const ti=(st.idx+look)%N,tp={x:pts[ti].x+nor[ti].x*RLL[ti],z:pts[ti].z+nor[ti].z*RLL[ti]};const want=Math.atan2(tp.x-st.x,tp.z-st.z);const err=wrap(want-st.h);
- let tgt=VMAX;for(let j=0;j<200;j++){const k=lcurv[(st.idx+j)%N];if(k<1e-4)continue;const r=.9*1.9/k;let vt=(-1+Math.sqrt(1+4*r/SK))*SK/2;if(k>.0042)vt=Math.min(vt,.97*Math.sqrt(13/(k-.0042)));tgt=Math.min(tgt,Math.sqrt(vt*vt+2*24*j*SEG))}
+ let tgt=VMAX;for(let j=0;j<200;j++){const k=lcurv[(st.idx+j)%N];if(k<1e-4)continue;const r=.9*1.9/k;let vt=(-1+Math.sqrt(1+4*r/SK))*SK/2;if(k>.0042)vt=Math.min(vt,.97*Math.sqrt(13/(k-.0042)));tgt=Math.min(tgt,Math.sqrt(vt*vt+2*32*j*SEG))}
  tgt*=Math.sqrt(WXS[wx].grip);
  return{th:st.v<tgt-1?1:0,br:st.v>tgt+1?1:0,sx:Math.max(-1,Math.min(1,err*3))}}
 function physics(dt){
@@ -818,7 +823,7 @@ function physics(dt){
  if(live){if(st.boost)st.ers=Math.max(0,st.ers-dt/9);else if(br&&st.v>10)st.ers=Math.min(1,st.ers+dt*.09*Math.min(1,st.v/50));else if(!th)st.ers=Math.min(1,st.ers+dt*.03);else st.ers=Math.min(1,st.ers+dt*.006)}
  let spin=0;
  if(th){let a=(17+st.boost*4)*(1-(st.v/vmax)**2);const trac=(11+.004*df)*surf*1.3;if(st.v>=0&&a>trac){spin=Math.min(1,(a-trac)/12);a=trac}st.v+=a*dt}
- if(br){if(st.v>.5)st.v-=(14+.0035*df)*surf*dt;else if(live&&!th)st.v=Math.max(-12,st.v-8*dt);else if(st.v>0)st.v=0}
+ if(br){if(st.v>.5)st.v-=(22+.0046*df)*surf*dt;else if(live&&!th)st.v=Math.max(-12,st.v-8*dt);else if(st.v>0)st.v=0}
  if(!th&&!br)st.v-=Math.sign(st.v)*Math.min(Math.abs(st.v),(2.5+.0005*df)*dt);
  if(st.off)st.v-=st.v*(st.gravel?1.6:.8)*dt;
  if(live&&!SIM)st.v-=9.81*.75*slopeAt(st.x,st.z,st.vh)*dt;
@@ -844,7 +849,7 @@ function physics(dt){
  const n=nor[st.idx],p=pts[st.idx];let d=(st.x-p.x)*n.x+(st.z-p.z)*n.z;
  if(Math.abs(d)>WALL-1.1){const s=Math.sign(d),t=tan[st.idx],al=(st.x-p.x)*t.x+(st.z-p.z)*t.z;d=s*(WALL-1.1);st.x=p.x+t.x*al+n.x*d;st.z=p.z+t.z*al+n.z*d;
   const rel=wrap(st.h-head[st.idx]);if(Math.abs(st.v)>8)flash('Krasj!',.6);st.v*=.55;st.h=head[st.idx]+rel*.4;st.vh=st.h}
- st.off=Math.abs(d)>OFFL;st.d=d;
+ st.off=Math.abs(d)>OFFL;st.lim=Math.abs(d)>HW+1.0;st.d=d;
  const[kk,ss]=near(st.idx,25);st.gravel=st.off&&TR.gravel&&kk>.009&&Math.abs(d)<WALL-1&&Math.sign(d)==Math.sign(ss);
  st.dist+=Math.abs(st.v)*dt;
  if(st.slide>.25&&Math.abs(st.v)>4&&st.dist>.7){st.dist=0;const fx=Math.sin(st.h),fz=Math.cos(st.h),rx=fz,rz=-fx;for(const s of[-1,1])addSkid(st.x-fx*1.55+rx*s*.84,st.z-fz*1.55+rz*s*.84,st.vh)}
@@ -854,7 +859,7 @@ function lapLogic(){
  const a=st.prev,b=st.idx;
  if(b>N*.45&&b<N*.55)game.half=true;
  if(a<N*.2&&b>N*.8){game.half=false;game.timed=false}
- if(st.off&&game.timed)game.lapDirty=true;
+ if(st.lim&&game.timed&&!game.lapDirty&&!SIM){game.lapDirty=true;if(game.mode!='race'&&game.mode!='online')flash('Runden er ugyldig<small>alle fire hjul var utenfor banegrensen</small>',2)}
  if(a>N*.8&&b<N*.2){
   if(game.timed&&game.half)finishLap();
   else if(!game.timed&&(game.half||game.mode=='quali'&&game.qLaps==0||game.mode=='tt')){startLap()}
@@ -915,7 +920,7 @@ function showGrid(){
 function showInfo(h,s,b,btns){$('infoH').textContent=h;$('infoS').textContent=s;$('infoB').innerHTML=b;
  const bx=$('infoBtns');bx.innerHTML='';btns.forEach(([t,f],i)=>{const e=document.createElement('button');e.textContent=t;if(!i)e.className='go';e.onclick=f;bx.appendChild(e)});
  $('menu').classList.remove('show');$('info').classList.add('show');game.phase=game.phase=='run'?'done':game.phase;setTimeout(()=>bx.firstChild?.focus(),50)}
-function openMenu(){game.phase='menu';race.on=false;clearAI();$('info').classList.remove('show');$('menu').classList.add('show');(document.querySelector('#modes .sel')||$('startBtn')).focus();menuShots();if(NET.peer)showLobby(NET.conns.size||NET.host?'room':'join')}
+function openMenu(){$('pause').classList.remove('show');game.paused=false;game.phase='menu';race.on=false;clearAI();$('info').classList.remove('show');$('menu').classList.add('show');(document.querySelector('#modes .sel')||$('startBtn')).focus();menuShots();if(NET.peer)showLobby(NET.conns.size||NET.host?'room':'join')}
 function sel(id,attr,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('sel',x==b);fn(b.dataset[attr])})}
 const MINFO={practice:'Kjør fritt og lær deg banen. Følg ideallinjen for raskest mulig runde.',tt:'Sett din raskeste runde. Spøkelsesbilen viser rekorden din, og tiden havner på poengtavlen.',race:'Tre runder mot ni datastyrte biler. Du starter som nummer seks og får poeng etter plassering.',quali:'Q1, Q2 og Q3 mot 19 rivaler, slik som en ekte kvalifisering.',online:'Tre runder mot vennene dine som har spillet åpent på samme bane. Alle starter samtidig.'};
 sel('modes','m',v=>{game.mode=v;$('modeinfo').textContent=MINFO[v];$('modeH').textContent=MNAME[v]});
@@ -935,8 +940,20 @@ $('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  const go=()=>$('startBtn').click();if(i!==trackIdx){$('loadnote').textContent='Bygger banen …';setTimeout(()=>{switchTrack(i);$('loadnote').textContent='';go()},30)}else go()});
 setTimeout(()=>{for(const x of $('gfxs').children)x.classList.toggle('sel',+x.dataset.g===gfx)},0);
 function switchTrack(i){if(i===trackIdx||$('tracks').dataset.lock)return;race.on=false;clearAI();buildWorld(i);applyGfx();place(N-3);for(const x of $('tracks').children)x.classList.toggle('sel',+x.dataset.t===i);$('trackinfo').textContent=TRACKS[i].d;applyWeather();menuShots(true)}sel('diffs','d',v=>game.diff=+v);
+$('pzGo').onclick=resumeGame;
+$('pzRe').onclick=()=>{resumeGame();$('startBtn').click()};
+$('pzQuit').onclick=()=>{resumeGame();openMenu()};
+$('pzSet').onclick=()=>{const e=$('pzS');e.style.display=e.style.display=='none'?'block':'none'};
+$('pzVol').addEventListener('input',e=>{vol=+e.target.value/100;$('volr').value=e.target.value;try{localStorage.setItem('fjordring-vol',String(vol))}catch(e){}});
+$('pzLine').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lineOn=+b.dataset.l;for(const x of $('pzLine').children)x.classList.toggle('sel',x==b);for(const x of $('lines').children)x.classList.toggle('sel',+x.dataset.l===lineOn);try{localStorage.setItem('fjordring-line',String(lineOn))}catch(e){}});
+$('pzCam').onclick=()=>{const O=[3,4,0,2,1];game.cam=O[(O.indexOf(game.cam)+1)%O.length]};
 $('startBtn').onclick=()=>{initSound();game.mode=='quali'?startQuali():game.mode=='online'?startOnline():startRun()};
 $('boardBtn').onclick=showBoard;
+function togglePause(){if($('pause').classList.contains('show'))resumeGame();else pauseGame()}
+function pauseGame(){const on=game.mode=='online'&&race.on;game.paused=!on;$('pzNote').textContent=on?'Online løp fortsetter mens menyen er åpen.':'Spillet står stille.';$('pzRe').style.display=on?'none':'';$('pzS').style.display='none';
+ $('pzVol').value=Math.round(vol*100);for(const x of $('pzLine').children)x.classList.toggle('sel',+x.dataset.l===lineOn);
+ $('pause').classList.add('show');if(ac&&gain&&game.paused)gain.gain.setTargetAtTime(0,ac.currentTime,.05);for(const k in keys)keys[k]=false;setTimeout(()=>$('pzGo').focus(),30)}
+function resumeGame(){$('pause').classList.remove('show');game.paused=false;lastT=performance.now()}
 function startRun(){
  initSound();$('menu').classList.remove('show');$('lobby').classList.remove('show');NET.lobby=false;$('info').classList.remove('show');
  game.lap=1;game.last=null;game.best=null;game.timed=false;game.half=false;game.lapDirty=false;game.qLaps=0;game.qBest=null;
@@ -985,7 +1002,7 @@ function hud(){
  $('spdArc').setAttribute('stroke-dasharray',Math.min(100,kmh/360*100).toFixed(1)+' 100');$('ersArc').setAttribute('stroke-dasharray',(st.ers*100).toFixed(1)+' 100');$('ersArc').setAttribute('stroke',st.boost?'#ff4fd8':st.ers<.15?'#ff5a4f':'#d7f23a');setT('ersT',Math.round(st.ers*100)+'%');
  {const em=$('ersMode');em.classList.toggle('on',!!st.boost);em.textContent=st.boost?'ERS boost':'ERS normal'}
  soundFrame(rpm,gear,(keys.KeyW||keys.ArrowUp)&&game.phase=='run',1/60);
- setT('cur',game.timed?fmt(game.t-game.lapStart):(game.mode=='quali'&&game.phase=='run'?'Ut-runde':fmt(0)));
+ setT('cur',game.timed&&game.lapDirty&&game.mode!='race'&&game.mode!='online'?'UGYLDIG':game.timed?fmt(game.t-game.lapStart):(game.mode=='quali'&&game.phase=='run'?'Ut-runde':fmt(0)));
  $('cur').style.color=game.timed&&game.lapDirty?'#ff7a75':'';
  setT('lapno',game.mode=='quali'?QN[game.q]+' · runde '+Math.min(2,game.qLaps+1)+' av 2':race.on?'Runde '+Math.max(1,Math.min(race.laps,Math.floor(race.pS/LEN)+1))+' av '+race.laps:'Runde '+game.lap);
  if(race.on&&(hudT-=1/60)<=0){hudT=.2;const sl=standings();setT('pos','P'+(sl.findIndex(e=>e.me)+1)+' av '+sl.length)}
@@ -1194,7 +1211,7 @@ function computeLine(){const L=new Float32Array(N),lim=HW-1.5;
  lcurv=new Float32Array(N);for(let i=0;i<N;i++){const a=(i+N-4)%N,b=(i+4)%N;const ds=Math.hypot(pts[b].x+nor[b].x*L[b]-pts[a].x-nor[a].x*L[a],pts[b].z+nor[b].z*L[b]-pts[a].z-nor[a].z*L[a])||1;lcurv[i]=Math.abs(wrap(hx[b]-hx[a]))/ds}}
 function computeVprof(){vprof=new Float32Array(N);
  for(let i=0;i<N;i++){const k=lcurv[i];let v=92;if(k>1e-4){const r=.9*1.9/k;v=(-1+Math.sqrt(1+4*r/SK))*SK/2;if(k>.0042)v=Math.min(v,.97*Math.sqrt(13/(k-.0042)))}vprof[i]=Math.min(92,v)}
- for(let pass=0;pass<2;pass++)for(let i=N-1;i>=0;i--){const j=(i+1)%N;vprof[i]=Math.min(vprof[i],Math.sqrt(vprof[j]**2+2*24*SEG))}}
+ for(let pass=0;pass<2;pass++)for(let i=N-1;i>=0;i--){const j=(i+1)%N;vprof[i]=Math.min(vprof[i],Math.sqrt(vprof[j]**2+2*32*SEG))}}
 const race={on:false,kind:null,laps:3,t0:0,ai:[],pS:0,lastIdx:0,done:false,id:null,myFt:null,goSend:null,order:null};
 function clearAI(){for(const c of race.ai)scene.remove(c.mesh);race.ai=[]}
 function gridSpot(k){const s=-8-k*8,i=((Math.round(s/SEG))%N+N)%N,sd=k%2?3:-3;return{s,i,sd}}
@@ -1220,7 +1237,7 @@ function aiStep(c,dt,racing){
   if(free&&Math.abs(alt)<=lim)c.tl=alt;else if(bd<9)tgt=Math.min(tgt,block.v-.5)}
  else if(!block&&Math.random()<dt*.2)c.tl*=.6;
  tgt*=WXS[wx].ai;
- if(c.v<tgt)c.v+=17*(1-(c.v/(c.drsOn?99:92))**2)*dt;else c.v=Math.max(tgt,c.v-(14+.0035*c.v*c.v)*dt);
+ if(c.v<tgt)c.v+=17*(1-(c.v/(c.drsOn?99:92))**2)*dt;else c.v=Math.max(tgt,c.v-(22+.0046*c.v*c.v)*dt);
  const dl=Math.max(-2.5*dt,Math.min(2.5*dt,c.tl-c.lat));c.lat+=dl;c.dl=dl/dt*.02;
  c.s+=c.v*dt;if(c.ft==null&&c.s>=fin)c.ft=game.t-race.t0;aiPos(c);
  const dx=st.x-c.x,dz=st.z-c.z,q=dx*dx+dz*dz;if(q<5.3&&q>1e-4){const l=Math.sqrt(q),push=2.3-l;st.x+=dx/l*push;st.z+=dz/l*push;if(c.s<race.pS)c.v*=.9;else st.v*=.93}}
@@ -1279,6 +1296,7 @@ let lastT=performance.now();
 function frame(now){
  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
  if(game.auto&&game.phase=='menu'){game.mode='practice';startRun()}
+ if(game.paused){updateCamera(0);renderFrame(0);requestAnimationFrame(frame);return}
  if(game.phase!='menu')game.t+=dt;
  if(game.phase=='lights'){game.lightT+=dt;const n=Math.min(5,Math.floor(game.lightT/.8));setLights(game.lightT>=game.goAt?0:n);
   if(game.lightT>=game.goAt){game.phase='run';game.timed=true;game.lapStart=game.t;game.half=false;race.t0=game.t;flash('KJØR!',1)}}
