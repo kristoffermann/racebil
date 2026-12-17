@@ -75,6 +75,52 @@ tr.cut td{border-bottom:2px solid var(--red)}
 .sw{display:inline-block;width:4px;height:14px;border-radius:2px;margin-right:8px;vertical-align:-2px}
 .tbl{max-height:52vh;overflow:auto}
 .note{font-size:13px;opacity:.7;margin-top:10px}
+
+/* ---------- Forside ---------- */
+#menu.ov{place-items:stretch;padding:0;background:linear-gradient(90deg,rgba(6,8,14,.93),rgba(6,8,14,.5) 60%,rgba(6,8,14,.8)),linear-gradient(0deg,rgba(6,8,14,.95),rgba(6,8,14,0) 55%)}
+.fp{display:flex;flex-direction:column;gap:18px;width:100%;max-width:1500px;margin:0 auto;padding:20px clamp(14px,4vw,56px) 26px;box-sizing:border-box}
+.top{display:flex;align-items:center;gap:10px 30px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.12)}
+.logo{font:900 italic 28px/1 "Titillium Web",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px;padding:8px 0}
+.logo b{display:inline-block;background:var(--red);padding:3px 12px;margin-left:8px;transform:skewX(-14deg)}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tabs button{background:none;border-radius:0;min-height:50px;padding:0 16px;font-size:15px;letter-spacing:1.5px;text-transform:uppercase;opacity:.6;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button:hover{opacity:.9}
+.tabs button.on{opacity:1;border-bottom-color:var(--red)}
+.top .me{margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:700}
+.top .me i{width:6px;height:26px;border-radius:2px;background:var(--teal)}
+.trk{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.trk .seg{margin:0}
+.trk .seg button{transform:skewX(-12deg);border-radius:2px;text-transform:uppercase;letter-spacing:1px;font-size:15px}
+.trk .seg button.sel{outline:0;background:var(--red)}
+.trk .seg button:disabled{opacity:.35;cursor:default}
+.trk .note{margin:0;font-size:15px}
+.cards{display:flex;gap:12px;height:clamp(250px,47vh,480px);padding:0 22px}
+.mc{flex:1;min-width:0;position:relative;padding:0;border-radius:0;overflow:hidden;transform:skewX(-9deg);background:linear-gradient(135deg,#2a3045,#141826);border:2px solid rgba(255,255,255,.1);transition:flex .3s ease,border-color .2s}
+.mc:hover,.mc:focus-visible,.mc.sel{flex:1.9;border-color:var(--red);outline:0}
+.mc:focus-visible{border-color:#fff}
+.mc i{position:absolute;inset:0 -60px;background-size:cover;background-position:center;transform:skewX(9deg);filter:grayscale(.65) brightness(.7);transition:filter .3s,transform .4s}
+.mc:hover i,.mc:focus-visible i,.mc.sel i{filter:none;transform:skewX(9deg) scale(1.04)}
+.mc .t{position:absolute;left:0;right:0;bottom:0;padding:34px 24px 12px;text-align:left;background:linear-gradient(0deg,rgba(8,10,18,.95) 40%,rgba(8,10,18,0))}
+.mc.sel .t{background:linear-gradient(0deg,var(--red) 0 62px,rgba(225,6,0,0) 100%)}
+.mc .t b,.mc .t small{display:block;transform:skewX(9deg)}
+.mc .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cards:hover .mc.sel:not(:hover){flex:1}
+.cards:hover .mc.sel:not(:hover) i{filter:grayscale(.65) brightness(.7);transform:skewX(9deg)}
+body:has(#menu.show) .hud{display:none!important}
+.mc .t b{font:900 italic clamp(18px,1.75vw,25px)/1.05 "Titillium Web",system-ui,sans-serif;text-transform:uppercase}
+.mc .t small{font-size:14px;font-weight:600;opacity:.85}
+.mc .tag{position:absolute;top:14px;left:26px;transform:skewX(9deg);background:var(--teal);color:#06231f;font-weight:900;font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:2px 10px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.tile{background:rgba(20,24,38,.88);border-left:4px solid var(--red);padding:14px 18px}
+.tile h3{margin:0 0 6px;font:900 italic 18px "Titillium Web",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.tile .btns{margin-top:6px}
+.tile .note{margin-top:6px}
+.pane{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:22px;align-items:start}
+.hero{aspect-ratio:16/10;background:#141826 center/cover;transform:skewX(-6deg);border:2px solid var(--red);overflow:hidden}
+.pane .tile{border-left-color:var(--teal)}
+#teamName{font:900 italic 22px "Titillium Web",system-ui,sans-serif;text-transform:uppercase;margin:4px 0 10px}
+@media (max-width:820px){.cards{flex-direction:column;height:auto;padding:0}.mc{transform:none;height:110px;flex:none}.mc i,.mc .t b,.mc .t small,.mc .tag{transform:none}.mc:hover,.mc.sel{flex:none}.pane{grid-template-columns:1fr}.hero{transform:none}.top .me{margin-left:0}}
+@media (prefers-reduced-motion:reduce){.mc,.mc i{transition:none}}
 </style>
 </head>
 <body>
@@ -92,29 +138,44 @@ tr.cut td{border-bottom:2px solid var(--red)}
 <div class="hud box" id="online"></div>
 <div class="hud" id="keys"><kbd>Mellomrom</kbd> håndbrekk · <kbd>R</kbd> tilbake på banen · <kbd>C</kbd> kamera · <kbd>M</kbd> lyd · <kbd>Esc</kbd> meny</div>
 
-<div class="ov show" id="menu"><div class="card">
-<header><h1>Fjordring Grand Prix</h1><p>Tre baner · Nordlys Racing · bil #27</p></header>
-<div class="in">
-<p>Velg bane, sett rundetider, kjør kvalifisering eller drift rundt med vennene dine.</p>
+<div class="ov show" id="menu"><div class="fp">
+<div class="top"><div class="logo">Fjordring<b>GP</b></div>
+<nav class="tabs" id="tabs" aria-label="Meny"><button data-tab="home" class="on">Løp</button><button data-tab="garage">Garasje</button><button data-tab="set">Innstillinger</button><button id="boardBtn">Poengtavle</button></nav>
+<div class="me"><i id="meCol"></i><span id="meName">Fører</span></div></div>
+
+<section id="tab-home" style="display:flex;flex-direction:column;gap:18px">
+<div class="trk"><div class="seg" id="tracks"></div><p class="note" id="trackinfo">Fjell, grusfeller og en krapp hårnål</p></div>
+<div class="cards" id="modes">
+<button class="mc" data-m="race"><i data-shot="race"></i><span class="t"><b>Quick race</b><small>3 runder mot 9 biler</small></span></button>
+<button class="mc" data-m="quali"><i data-shot="quali"></i><span class="t"><b>Kvalifisering</b><small>Q1 · Q2 · Q3</small></span></button>
+<button class="mc" data-m="tt"><i data-shot="tt"></i><span class="t"><b>Tidsprøve</b><small>Slå spøkelsesbilen din</small></span></button>
+<button class="mc" data-m="online"><i data-shot="online"></i><span class="tag">Med venner</span><span class="t"><b>Online løp</b><small>Alle starter samtidig</small></span></button>
+<button class="mc sel" data-m="practice"><i data-shot="practice"></i><span class="t"><b>Fri trening</b><small>Kjør fritt og drift</small></span></button>
+</div>
+<div class="row2">
+<div class="tile"><h3 id="modeH">Fri trening</h3><p class="note" id="modeinfo" style="margin:0 0 8px;opacity:.85">Kjør fritt, øv på banen og drift.</p><div class="btns" style="margin-top:0"><button class="go" id="startBtn">Kjør</button></div></div>
+<div class="tile"><h3>Spill med venner</h3><div class="btns"><button id="hostBtn">Lag bane for venner</button></div><div class="seg" id="linkbox" style="display:none"><input type="text" id="link" readonly aria-label="Lenke til banen"><button id="copyBtn">Kopier lenke</button></div><p class="note" id="onlinenote">Lag en bane og send lenken til vennene dine. Ingen innlogging trengs.</p><p class="note" id="loadnote"></p></div>
+<div class="tile"><h3>Motstandere</h3><div class="seg" id="diffs"><button data-d="0">Lett</button><button data-d="1" class="sel">Middels</button><button data-d="2">Vanskelig</button></div></div>
+</div>
+</section>
+
+<section id="tab-garage" class="pane" style="display:none">
+<div class="hero" id="garageShot"></div>
+<div class="tile"><h3>Din bil · #27</h3><div id="teamName">Nordlys Racing</div>
 <div class="lbl">Ditt førernavn (vises for vennene dine online)</div>
 <div class="seg"><input type="text" id="nick" maxlength="16" placeholder="F.eks. Kristoffer" autocomplete="off"></div>
-<div class="lbl">Bilfarge</div>
-<div class="seg" id="cols"></div>
-<div class="lbl">Bane</div>
-<div class="seg" id="tracks"></div>
-<p class="note" id="trackinfo" style="margin-top:-6px">Fjell, grusfeller og en krapp hårnål</p>
-<div class="lbl">Modus</div>
-<div class="seg" id="modes"><button data-m="practice" class="sel">Fri trening</button><button data-m="tt">Tidsprøve</button><button data-m="race">Quick race</button><button data-m="quali">Kvalifisering</button><button data-m="online">Online løp</button></div>
-<p class="note" id="modeinfo" style="margin-top:-6px">Kjør fritt, øv på banen og drift.</p>
-<div class="lbl">Motstandernes nivå</div>
-<div class="seg" id="diffs"><button data-d="0">Lett</button><button data-d="1" class="sel">Middels</button><button data-d="2">Vanskelig</button></div>
-<div class="lbl">Kontroller</div>
-<div class="ctrl"><div><kbd>W</kbd>/<kbd>↑</kbd> gass</div><div><kbd>S</kbd>/<kbd>↓</kbd> brems og revers</div><div><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> styr</div><div><kbd>Mellomrom</kbd> håndbrekk og drift</div><div><kbd>R</kbd> tilbake på banen</div><div><kbd>C</kbd> bytt kamera</div><div><kbd>M</kbd> lyd av/på</div></div>
-<div class="lbl">Grafikk</div>
+<div class="lbl">Bilfarge og lag</div>
+<div class="seg" id="cols"></div></div>
+</section>
+
+<section id="tab-set" class="pane" style="display:none">
+<div class="tile"><h3>Kontroller</h3>
+<div class="ctrl"><div><kbd>W</kbd>/<kbd>↑</kbd> gass</div><div><kbd>S</kbd>/<kbd>↓</kbd> brems og revers</div><div><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> styr</div><div><kbd>Mellomrom</kbd> håndbrekk og drift</div><div><kbd>R</kbd> tilbake på banen</div><div><kbd>C</kbd> bytt kamera</div><div><kbd>M</kbd> lyd av/på</div><div><kbd>Esc</kbd> tilbake til menyen</div></div></div>
+<div class="tile"><h3>Grafikk</h3>
 <div class="seg" id="gfxs"><button data-g="0">Lav (raskest)</button><button data-g="1">Middels</button><button data-g="2">Høy (penest)</button></div>
-<div class="btns"><button class="go" id="startBtn">Kjør</button><button id="boardBtn">Poengtavle</button></div>
-<div class="lbl">Spill med venner</div><div class="btns" style="margin-top:6px"><button id="hostBtn">Lag bane for venner</button></div><div class="seg" id="linkbox" style="display:none"><input type="text" id="link" readonly aria-label="Lenke til banen"><button id="copyBtn">Kopier lenke</button></div><p class="note" id="onlinenote">Lag en bane og send lenken til vennene dine. Ingen innlogging trengs.</p><p class="note" id="loadnote"></p>
-</div></div></div>
+<p class="note">Velg Lav hvis spillet hakker. Høy gir skarpere bilde, skygger og glans.</p></div>
+</section>
+</div></div>
 
 <div class="ov" id="info"><div class="card">
 <header><h2 id="infoH"></h2><p id="infoS"></p></header>
@@ -147,6 +208,7 @@ const DRIVERS=[
 const DSK=[[1,.96],[.99,.95],[.98,.97],[.99,.96],[.97,.95],[.96,.97],[.98,.94],[.95,.97],[.96,.94],[.95,.96]];
 
 /* ---------- Renderer ---------- */
+{const t=document.createElement('canvas');if(!(t.getContext('webgl')||t.getContext('experimental-webgl'))){$('loadnote').textContent='Nettleseren din har ikke 3D-grafikk (WebGL) slått på, så spillet kan ikke starte. Prøv Chrome, Edge eller Firefox på en PC.';throw new Error('no webgl')}}
 const renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true,preserveDrawingBuffer:/test/.test(location.search)});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
@@ -594,15 +656,19 @@ function showGrid(){
 function showInfo(h,s,b,btns){$('infoH').textContent=h;$('infoS').textContent=s;$('infoB').innerHTML=b;
  const bx=$('infoBtns');bx.innerHTML='';btns.forEach(([t,f],i)=>{const e=document.createElement('button');e.textContent=t;if(!i)e.className='go';e.onclick=f;bx.appendChild(e)});
  $('menu').classList.remove('show');$('info').classList.add('show');game.phase=game.phase=='run'?'done':game.phase;setTimeout(()=>bx.firstChild?.focus(),50)}
-function openMenu(){game.phase='menu';race.on=false;clearAI();$('info').classList.remove('show');$('menu').classList.add('show');$('startBtn').focus()}
+function openMenu(){game.phase='menu';race.on=false;clearAI();$('info').classList.remove('show');$('menu').classList.add('show');(document.querySelector('#modes .sel')||$('startBtn')).focus();menuShots()}
 function sel(id,attr,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('sel',x==b);fn(b.dataset[attr])})}
 const MINFO={practice:'Kjør fritt, øv på banen og drift.',tt:'Sett din raskeste runde. Spøkelsesbilen viser rekorden din, og tiden havner på poengtavlen.',race:'Tre runder mot ni datastyrte biler. Du starter som nummer seks og får poeng etter plassering.',quali:'Q1, Q2 og Q3 mot 19 rivaler, slik som en ekte kvalifisering.',online:'Tre runder mot vennene dine som har spillet åpent på samme bane. Alle starter samtidig.'};
-sel('modes','m',v=>{game.mode=v;$('modeinfo').textContent=MINFO[v]});
+sel('modes','m',v=>{game.mode=v;$('modeinfo').textContent=MINFO[v];$('modeH').textContent=MNAME[v]});
+const MNAME={practice:'Fri trening',tt:'Tidsprøve',race:'Quick race',quali:'Kvalifisering',online:'Online løp'};
+$('modes').addEventListener('click',e=>{if(e.target.closest('.mc'))$('startBtn').click()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;for(const x of $('tabs').children)x.classList.toggle('on',x==b);
+ for(const t of['home','garage','set'])$('tab-'+t).style.display=t==b.dataset.tab?(t=='home'?'flex':'grid'):'none';if(b.dataset.tab=='garage')garageShot()});
 sel('gfxs','g',v=>{gfx=+v;applyGfx()});
 $('tracks').innerHTML=TRACKS.map((t,i)=>`<button data-t="${i}"${i==trackIdx?' class="sel"':''} title="${t.d}">${t.n}</button>`).join('');
 sel('tracks','t',v=>switchTrack(+v));
 setTimeout(()=>{for(const x of $('gfxs').children)x.classList.toggle('sel',+x.dataset.g===gfx)},0);
-function switchTrack(i){if(i===trackIdx||$('tracks').dataset.lock)return;race.on=false;clearAI();buildWorld(i);applyGfx();place(N-3);for(const x of $('tracks').children)x.classList.toggle('sel',+x.dataset.t===i);$('trackinfo').textContent=TRACKS[i].d}sel('diffs','d',v=>game.diff=+v);
+function switchTrack(i){if(i===trackIdx||$('tracks').dataset.lock)return;race.on=false;clearAI();buildWorld(i);applyGfx();place(N-3);for(const x of $('tracks').children)x.classList.toggle('sel',+x.dataset.t===i);$('trackinfo').textContent=TRACKS[i].d;menuShots(true)}sel('diffs','d',v=>game.diff=+v);
 $('startBtn').onclick=()=>{initSound();game.mode=='quali'?startQuali():game.mode=='online'?startOnline():startRun()};
 $('boardBtn').onclick=showBoard;
 function startRun(){
@@ -627,6 +693,8 @@ let flashT=0;function flash(h,s){if(SIM)return;$('msg').innerHTML=h;flashT=s}
 const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();let camInit=false;
 let swT=0;const _v1=new THREE.Vector3(),_v2=new THREE.Vector3();
 function updateCamera(dt){
+ if(game.phase=='menu'){const a=performance.now()*.00011,u0=car.userData;camera.position.set(st.x+Math.sin(a)*8.5,1.9,st.z+Math.cos(a)*8.5);camera.lookAt(st.x,.55,st.z);camera.fov=48;camera.near=.1;camera.updateProjectionMatrix();
+  if(u0.helmet)u0.helmet.visible=true;if(u0.cock)u0.cock.visible=true;if(u0.visor)u0.visor.visible=true;camInit=false;return}
  const fx=Math.sin(st.h),fz=Math.cos(st.h);let p,l;const u=car.userData;
  if(game.cam==1){car.updateMatrixWorld(true);p=_v1.set(0,.93,.22).applyMatrix4(car.matrixWorld).clone();l=_v2.set(0,.75,30).applyMatrix4(car.matrixWorld).clone()}
  else if(game.cam==0){p=new THREE.Vector3(st.x-fx*7.6,2.5,st.z-fz*7.6);l=new THREE.Vector3(st.x+fx*6,1.1,st.z+fz*6)}
@@ -873,6 +941,47 @@ function frame(now){
  renderer.render(scene,camera);
  requestAnimationFrame(frame)}
 place(N-3);
+
+/* ---------- Forsidebilder, laget med spillets egne biler og baner ---------- */
+const shotCam=new THREE.PerspectiveCamera(46,1.6,.1,5000);
+const SHOT={};let shotTrack=-1,shotCol=-1;
+function wpt(i,f,sd,up){i=((i%N)+N)%N;const p=pts[i],t=tan[i],n=nor[i];return new THREE.Vector3(p.x+t.x*f+n.x*sd,up,p.z+t.z*f+n.z*sd)}
+function putCar(m,i,sd){i=((i%N)+N)%N;const p=pts[i],n=nor[i];m.position.set(p.x+n.x*sd,0,p.z+n.z*sd);m.rotation.set(0,head[i],0);m.updateMatrixWorld(true)}
+function cornerIdx(){let b=0,bk=0;for(let i=0;i<N;i+=3){const k=Math.abs(curv[i]);if(k>bk){bk=k;b=i}}return b}
+function straightIdx(){let b=0,bs=1e9;for(let i=0;i<N;i+=8){let s=0;for(let j=-40;j<=40;j+=4)s+=Math.abs(curv[((i+j)%N+N)%N]);if(s<bs){bs=s;b=i}}return b}
+function snap(cars,camP,look,fov,W,H){
+ for(const c of cars){scene.add(c);c.updateMatrixWorld(true)}
+ const tgt=cars.length?cars[0].position:look;sun.position.set(tgt.x+90,140,tgt.z+70);sun.target.position.copy(tgt);sun.target.updateMatrixWorld();
+ shotCam.fov=fov;shotCam.aspect=W/H;shotCam.position.copy(camP);shotCam.lookAt(look);shotCam.updateProjectionMatrix();sky.position.copy(camP);
+ renderer.render(scene,shotCam);const url=renderer.domElement.toDataURL('image/jpeg',.82);
+ for(const c of cars)scene.remove(c);return url}
+function freeCar(m){m.traverse(o=>{if(o.material&&o.material.map&&o.material.map.isCanvasTexture&&o!==car)o.material.map.dispose()})}
+function shotsRun(list){
+ if(typeof renderer=='undefined')return;
+ const pr=renderer.getPixelRatio(),W=640,H=400;renderer.setPixelRatio(1);renderer.setSize(W,H,false);
+ const vis=car.visible;car.visible=false;const gv=ghostCar&&ghostCar.visible;
+ const tm=TEAMS[myCol],T=k=>TEAMS[(myCol+k)%TEAMS.length];const made=[];const mk=(t,n)=>{const m=makeCar(t.c,t.a,n);made.push(m);return m};
+ const ci=cornerIdx(),si=straightIdx();
+ try{for(const k of list){
+  if(k=='race'){const cs=[];for(let j=0;j<6;j++){const g=gridSpot(j);const m=mk(j==2?tm:T(j+1),j==2?'27':String(10+j));putCar(m,g.i,g.sd);cs.push(m)}
+   const g0=gridSpot(0);SHOT.race=snap(cs,wpt(g0.i,10,-3.2,1.05),wpt(g0.i,-22,0,.7),44,W,H)}
+  else if(k=='quali'){const m=mk(tm,'27');putCar(m,ci,0);SHOT.quali=snap([m],wpt(ci,7,-4.5,.75),wpt(ci,-1,0,.55),40,W,H)}
+  else if(k=='tt'){const m=mk(tm,'27');putCar(m,si,-1.2);const g=ghostMesh();g.visible=true;putCar(g,si+3,2);SHOT.tt=snap([m],wpt(si,-9,-3,2.4),wpt(si,10,.5,.8),50,W,H);g.visible=false}
+  else if(k=='online'){const a=mk(tm,'27'),b=mk(T(3),'8'),c=mk(T(6),'44');putCar(a,si,-2.6);putCar(b,si+1,2.6);putCar(c,si-6,0);SHOT.online=snap([a,b,c],wpt(si,11,0,1.3),wpt(si,-4,0,.6),46,W,H)}
+  else if(k=='practice'){const m=mk(tm,'27');putCar(m,ci-30,0);SHOT.practice=snap([m],wpt(ci-30,-34,22,15),wpt(ci-30,25,0,0),55,W,H)}
+  else if(k=='garage'){const m=mk(tm,'27');putCar(m,si,0);SHOT.garage=snap([m],wpt(si,6.2,-4.6,1.35),wpt(si,-.4,0,.4),40,W,H)}}}
+ catch(e){console.warn('forsidebilder',e)}
+ for(const m of made)freeCar(m);car.visible=vis;if(ghostCar)ghostCar.visible=!!gv;
+ renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);
+ for(const el of document.querySelectorAll('[data-shot]'))if(SHOT[el.dataset.shot])el.style.backgroundImage='url('+SHOT[el.dataset.shot]+')';
+ if(SHOT.garage)$('garageShot').style.backgroundImage='url('+SHOT.garage+')'}
+function menuShots(force){if(!force&&shotTrack===trackIdx)return;shotTrack=trackIdx;setTimeout(()=>shotsRun(['race','quali','tt','online','practice']),30)}
+function garageShot(){if(shotCol===myCol)return;shotCol=myCol;shotsRun(['garage'])}
+function meLabel(){$('meName').textContent=myName();$('meCol').style.background=TEAMS[myCol].c;$('teamName').textContent=TEAMS[myCol].n}
+$('nick').addEventListener('input',meLabel);
+$('cols').addEventListener('click',e=>{if(!e.target.closest('button'))return;meLabel();const t=TEAMS[myCol];scene.remove(car);car=makeCar(t.c,t.a,'27');scene.add(car);garageShot();shotTrack=-1;menuShots()});
+meLabel();
+menuShots();
 window.__game={game,st,startQuali,startRun,endSession};
 requestAnimationFrame(frame);
 }
