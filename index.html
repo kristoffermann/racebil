@@ -96,6 +96,13 @@ tr.cut td{border-bottom:2px solid var(--red)}
 .tabs button.on{opacity:1;border-bottom-color:var(--red)}
 .top .me{margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:700}
 .top .me i{width:6px;height:26px;border-radius:2px;background:var(--teal)}
+.tp{display:none;position:absolute;inset:0;z-index:5;background:rgba(8,10,16,.92);padding:26px 4vw;overflow:auto}.tp.show{display:block}
+.tpH{display:flex;align-items:center;gap:16px;margin-bottom:6px}.tpH h2{margin:0;font-size:30px;font-style:italic;text-transform:uppercase}
+.tcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.tcs button{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:14px;text-align:left;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.tcs button:hover,.tcs button:focus{border-color:#fff;background:rgba(255,255,255,.1)}
+.tcs button.sel{border-color:var(--red)}.tcs button:disabled{opacity:.35}
+.tcs canvas{width:100%;height:150px}.tcs b{font-size:20px;text-transform:uppercase;font-style:italic}.tcs small{opacity:.75;font-size:13px}
 .trk{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
 .trk .seg{margin:0}
 .trk .seg button{transform:skewX(-12deg);border-radius:2px;text-transform:uppercase;letter-spacing:1px;font-size:15px}
@@ -180,7 +187,7 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 <div id="vig"></div>
 
 <div class="hud box" id="tl"><div class="stripe"></div><div><b id="who">#7 Kristoffer Aas</b><span id="mode">Fri trening</span></div></div>
-<div class="hud box" id="tr"><div class="lap" id="lapno">Runde 1</div><div class="big" id="cur">0:00.000</div><div class="row"><i>Forrige</i><span id="last">–</span></div><div class="row"><i>Beste</i><span id="best">–</span></div><div class="row"><i>Driftpoeng</i><span id="dscore">0</span></div><div class="row" id="posrow"><i>Plassering</i><span id="pos">–</span></div></div>
+<div class="hud box" id="tr"><div class="lap" id="lapno">Runde 1</div><div class="big" id="cur">0:00.000</div><div class="row"><i>Forrige</i><span id="last">–</span></div><div class="row"><i>Beste</i><span id="best">–</span></div><div class="row" style="display:none"><i>Driftpoeng</i><span id="dscore">0</span></div><div class="row" id="posrow"><i>Plassering</i><span id="pos">–</span></div></div>
 <div class="hud box" id="br"><div class="ring"><svg viewBox="0 0 84 84"><path class="bg" d="M17 67 A34 34 0 1 1 67 67"/><path class="fg" id="ersArc" stroke="#d7f23a" d="M17 67 A34 34 0 1 1 67 67" pathLength="100" stroke-dasharray="100 100"/></svg><div><small>BATT</small><b id="ersT">100%</b></div></div><div id="mid"><div id="gear">N</div><div id="rpm"><div></div></div><div id="ersMode">ERS normal</div></div><div class="ring"><svg viewBox="0 0 84 84"><path class="bg" d="M17 67 A34 34 0 1 1 67 67"/><path class="fg" id="spdArc" stroke="#00c2a8" d="M17 67 A34 34 0 1 1 67 67" pathLength="100" stroke-dasharray="0 100"/></svg><div><b id="spd">0</b><small>KM/T</small></div></div></div>
 <div id="rain"></div>
 <div class="hud" id="drs">DRS<small id="drsS">ikke klar</small></div>
@@ -191,7 +198,7 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 <div class="hud" id="warn">Utenfor banen</div>
 <div class="hud" id="drift"></div>
 <div class="hud box" id="online"></div>
-<div class="hud" id="keys"><kbd>Mellomrom</kbd> håndbrekk · <kbd>R</kbd> tilbake på banen · <kbd>C</kbd> kamera · <kbd>E</kbd> DRS · <kbd>Shift</kbd> boost · <kbd>M</kbd> lyd · <kbd>Esc</kbd> meny</div>
+<div class="hud" id="keys"><kbd>R</kbd> tilbake på banen · <kbd>C</kbd> kamera · <kbd>E</kbd> DRS · <kbd>Shift</kbd> boost · <kbd>M</kbd> lyd · <kbd>Esc</kbd> meny</div>
 
 <div class="ov show" id="menu"><div class="fp">
 <div class="top"><div class="logo">Fjordring<b>GP</b></div>
@@ -199,16 +206,16 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 <div class="me"><i id="meCol"></i><span id="meName">Fører</span></div></div>
 
 <section id="tab-home" style="display:flex;flex-direction:column;gap:18px">
-<div class="trk"><div class="seg" id="tracks"></div><p class="note" id="trackinfo">Fjell, grusfeller og en krapp hårnål</p></div>
+<div id="trkPick" class="tp"><div class="tpIn"><div class="tpH"><button id="tpBack">‹ Tilbake</button><h2 id="tpMode">Velg bane</h2></div><p class="note" style="margin:0 0 10px">Velg bane</p><div class="tcs" id="tracks"></div><p class="note" id="trackinfo" style="display:none"></p></div></div>
 <div class="cards" id="modes">
 <button class="mc" data-m="race"><i data-shot="race"></i><span class="t"><b>Quick race</b><small>3 runder mot 9 biler</small></span></button>
 <button class="mc" data-m="quali"><i data-shot="quali"></i><span class="t"><b>Kvalifisering</b><small>Q1 · Q2 · Q3</small></span></button>
 <button class="mc" data-m="tt"><i data-shot="tt"></i><span class="t"><b>Tidsprøve</b><small>Slå spøkelsesbilen din</small></span></button>
 <button class="mc" data-m="online"><i data-shot="online"></i><span class="tag">Med venner</span><span class="t"><b>Online løp</b><small>Alle starter samtidig</small></span></button>
-<button class="mc sel" data-m="practice"><i data-shot="practice"></i><span class="t"><b>Fri trening</b><small>Kjør fritt og drift</small></span></button>
+<button class="mc sel" data-m="practice"><i data-shot="practice"></i><span class="t"><b>Fri trening</b><small>Kjør fritt og lær banen</small></span></button>
 </div>
 <div class="row2">
-<div class="tile"><h3 id="modeH">Fri trening</h3><p class="note" id="modeinfo" style="margin:0 0 8px;opacity:.85">Kjør fritt, øv på banen og drift.</p><div class="btns" style="margin-top:0"><button class="go" id="startBtn">Kjør</button></div></div>
+<div class="tile"><h3 id="modeH">Fri trening</h3><p class="note" id="modeinfo" style="margin:0 0 8px;opacity:.85">Kjør fritt og lær deg banen. Følg ideallinjen for raskest mulig runde.</p><div class="btns" style="margin-top:0"><button class="go" id="startBtn">Kjør</button></div></div>
 <div class="tile"><h3>Spill med venner</h3><div class="btns" style="margin-top:0"><button class="go" id="hostBtn">Lag party</button><button id="joinBtn">Join party</button></div><p class="note" id="onlinenote">Lag et party og del koden med vennene dine. Ingen innlogging trengs.</p><p class="note" id="loadnote"></p></div>
 <div class="tile"><h3>Motstandere</h3><div class="seg" id="diffs"><button data-d="0">Lett</button><button data-d="1" class="sel">Middels</button><button data-d="2">Vanskelig</button></div></div>
 </div>
@@ -225,7 +232,7 @@ body:has(#menu.show) .hud,body:has(#lobby.show) .hud{display:none!important}
 
 <section id="tab-set" class="pane" style="display:none">
 <div class="tile"><h3>Kontroller</h3>
-<div class="ctrl"><div><kbd>W</kbd>/<kbd>↑</kbd> gass</div><div><kbd>S</kbd>/<kbd>↓</kbd> brems og revers</div><div><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> styr</div><div><kbd>Mellomrom</kbd> håndbrekk og drift</div><div><kbd>R</kbd> tilbake på banen</div><div><kbd>C</kbd> bytt kamera</div><div><kbd>E</kbd> DRS (bakvinge åpner på langsider)</div><div><kbd>Shift</kbd> ERS-boost (bruker batteri)</div><div><kbd>M</kbd> lyd av/på</div><div><kbd>Esc</kbd> tilbake til menyen</div></div></div>
+<div class="ctrl"><div><kbd>W</kbd>/<kbd>↑</kbd> gass</div><div><kbd>S</kbd>/<kbd>↓</kbd> brems og revers</div><div><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> styr</div><div><kbd>R</kbd> tilbake på banen</div><div><kbd>C</kbd> bytt kamera</div><div><kbd>E</kbd> DRS (bakvinge åpner på langsider)</div><div><kbd>Shift</kbd> ERS-boost (bruker batteri)</div><div><kbd>M</kbd> lyd av/på</div><div><kbd>Esc</kbd> tilbake til menyen</div></div></div>
 <div class="tile"><h3>Ideallinje</h3><div class="seg" id="lines"><button data-l="1">På</button><button data-l="0">Av</button></div><p class="note">Piler på bakken som viser beste vei gjennom svingene. Grønn: gi gass. Gul: slipp litt gass. Rød: brems.</p></div>
 <div class="tile"><h3>Lyd</h3><div class="seg"><input type="range" id="volr" min="0" max="100" step="5" style="width:100%"></div><p class="note">Dra helt til venstre for å slå av lyden. <kbd>M</kbd> slår lyden av og på mens du kjører.</p></div>
 <div class="tile"><h3>Tid på dagen</h3><div class="seg" id="tods"><button data-tod="0">Dag</button><button data-tod="1">Solnedgang</button><button data-tod="2">Natt</button></div><p class="note">Om kvelden og natten lyser flomlys langs banen.</p></div>
@@ -346,13 +353,13 @@ const MT={caps:[]};
 
 /* ---------- Baner (alle oppdiktet) ---------- */
 const TRACKS=[
- {n:'Fjordring',d:'Fjell, grusfeller og en krapp hårnål',hw:7,wall:14,gravel:true,theme:'fjord',
-  cp:[[0,0],[250,0],[330,10],[360,60],[340,130],[280,160],[220,150],[180,190],[190,260],[260,300],[340,330],[360,400],[300,450],[150,460],[0,440],[-120,400],[-180,330],[-160,250],[-90,220],[-60,160],[-120,110],[-150,50],[-100,5]]},
- {n:'Havnebyen',d:'Smal gatebane med murer tett inntil',hw:6,wall:3.5,gravel:false,theme:'city',
-  cp:[[0,0],[200,0],[230,5],[240,30],[240,150],[250,175],[275,180],[380,180],[405,190],[410,215],[400,330],[385,350],[360,355],[150,355],[125,345],[120,320],[130,250],[120,230],[95,225],[-40,225],[-65,215],[-70,190],[-70,30],[-60,5],[-35,0]]},
- {n:'Solvika',d:'Lange rettstrekker og høy fart i ørkenen',hw:8,wall:16,gravel:true,theme:'desert',
-  cp:[[0,0],[400,0],[470,20],[500,80],[480,150],[420,180],[300,190],[200,230],[150,300],[60,330],[-80,320],[-200,280],[-260,200],[-250,110],[-190,40],[-100,5]]}];
-const N=1600;
+ {n:'Fjordring',d:'Lang langside, hårnål og raske S-svinger',hw:7.5,wall:14,gravel:true,theme:'fjord',
+  cp:[[0,0],[420,0],[452,5],[468,22],[466,42],[450,54],[428,56],[370,58],[330,68],[300,92],[292,122],[304,150],[296,178],[270,198],[232,214],[206,240],[202,272],[220,296],[262,308],[560,318],[588,322],[598,334],[612,342],[650,346],[700,362],[738,400],[744,448],[716,486],[664,500],[560,498],[480,520],[400,500],[300,520],[200,512],[110,490],[50,450],[10,390],[-20,320],[-36,240],[-40,150],[-36,70],[-24,20]]},
+ {n:'Havnebyen',d:'Gatebane med 90-graders svinger og chicane',hw:7,wall:5,gravel:false,theme:'city',
+  cp:[[0,0],[360,0],[380,4],[388,20],[388,120],[384,136],[370,144],[340,146],[326,154],[322,170],[330,186],[346,192],[520,194],[540,200],[548,218],[548,300],[536,316],[520,320],[480,320],[462,321],[452,329],[440,334],[420,335],[260,334],[240,326],[232,310],[232,270],[224,256],[210,252],[110,252],[94,262],[84,278],[70,286],[-20,286],[-40,280],[-50,264],[-50,30],[-42,10],[-26,2]]},
+ {n:'Solvika',d:'Lange rettstrekker, tunge bremsesoner og høy fart',hw:8,wall:16,gravel:true,theme:'desert',
+  cp:[[0,0],[600,0],[630,6],[646,24],[644,46],[628,58],[606,60],[560,64],[520,90],[500,130],[520,170],[560,200],[600,240],[610,290],[590,330],[550,350],[300,360],[270,370],[262,388],[250,398],[230,400],[0,400],[-120,380],[-200,330],[-240,260],[-250,180],[-230,110],[-180,60],[-110,20],[-50,4]]}];
+const N=2200;
 const pts=[],tan=[],nor=[],head=[],scurv=[],curv=[];
 let LEN=1,SEG=1,HW=7,WALL=21,OFFL=8.2,TR=TRACKS[0],trackIdx=0,world=null;
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
@@ -450,8 +457,8 @@ wall(WALL+.3,1.2,4.6,fenceMat,1);wall(-WALL-.3,1.2,4.6,fenceMat,1);
 {const crowdTex=tex(256,64,(x,w,h)=>{x.fillStyle='#39404f';x.fillRect(0,0,w,h);const cols=['#e10600','#00c2a8','#f5c400','#ffffff','#1e88e5','#f28c18','#2b2b2b','#e9b9a0'];for(let i=0;i<2200;i++){x.fillStyle=cols[i%8];x.fillRect(Math.random()*w,Math.random()*h,2,3)}},[3,1]);
  const crowd=new THREE.MeshLambertMaterial({map:crowdTex}),roof=new THREE.MeshStandardMaterial({color:0xe8ecf2,metalness:.3,roughness:.5}),grey=new THREE.MeshLambertMaterial({color:0x5b6373});
  const at=[N-70,N-25,20,65,700,745,1180,1225];
- for(const k of at){const p=pts[k],n=nor[k];const free=sd=>{const cx=p.x+n.x*sd*(WALL+18),cz=p.z+n.z*sd*(WALL+18);for(let i=0;i<N;i+=3){const dx=cx-pts[i].x,dz=cz-pts[i].z;if(dx*dx+dz*dz<(WALL+14)**2)return false}return true};
-  const side=free(1)?1:free(-1)&&!(k<70||k>N-100)?-1:0;if(!side)continue;const grp=new THREE.Group();grp.position.set(p.x+n.x*side*(WALL+10),0,p.z+n.z*side*(WALL+10));grp.rotation.y=head[k]+(side>0?0:Math.PI);
+ for(const k of at){const p=pts[k],n=nor[k];const free=sd=>{for(const[o,a]of[[10,0],[18,0],[26,0],[18,-24],[18,24]]){const cx=p.x+n.x*sd*(WALL+o)+tan[k].x*a,cz=p.z+n.z*sd*(WALL+o)+tan[k].z*a;for(let i=0;i<N;i+=2){const dx=cx-pts[i].x,dz=cz-pts[i].z;if(dx*dx+dz*dz<(WALL+6)**2)return false}}return true};
+  const side=free(1)?1:free(-1)&&!(k<70||k>N-100)?-1:0;if(!side)continue;const grp=new THREE.Group();grp.position.set(p.x+n.x*side*(WALL+10),0,p.z+n.z*side*(WALL+10));grp.rotation.y=head[k]+(side>0?Math.PI:0);
   for(let r=0;r<5;r++){const b=new THREE.Mesh(new THREE.BoxGeometry(3,2,46),r==4?grey:crowd);b.position.set(r*3,1+r*2,0);b.castShadow=true;b.receiveShadow=true;grp.add(b)}
   const rf=new THREE.Mesh(new THREE.BoxGeometry(17,.4,48),roof);rf.position.set(6,15,0);rf.rotation.z=-.06;rf.castShadow=true;grp.add(rf);
   for(const z of[-22,0,22]){const pl=new THREE.Mesh(new THREE.BoxGeometry(.4,15,.4),grey);pl.position.set(13.5,7.5,z);grp.add(pl)}
@@ -564,7 +571,7 @@ if(TR.theme=='fjord'){let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/21
   const rot=new THREE.Group();rot.position.set(0,60,2);for(let k=0;k<3;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.4,26,.4),m);b.position.y=13;const arm=new THREE.Group();arm.rotation.z=k*Math.PI*2/3;arm.add(b);rot.add(arm)}
   g.add(rot);g.position.set(x,0,z);g.rotation.y=Math.atan2(mx-x,mz-z);g.traverse(q=>{if(q.isMesh)q.castShadow=true});world.add(g);world.userData.spin.push({o:rot,ax:'z',v:.9+rnd()*.4});made++}}
 }
- computeMap();computeVprof();computeDRS();loadGhost();linObj(world);buildLine();buildFlood();
+ computeMap();computeLine();computeVprof();computeDRS();loadGhost();linObj(world);buildLine();buildFlood();
 }
 /* ---------- Bil ---------- */
 /* myk form: tverrsnitt (avrundede firkanter) som bindes sammen langs bilen */
@@ -730,7 +737,7 @@ const fmt=t=>t==null?'–':Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0'
 let pb={};try{pb=JSON.parse(localStorage.getItem('fjordring-pb')||'{}')}catch(e){}
 const keys={};
 addEventListener('keydown',e=>{if(/Arrow|Space/.test(e.code))e.preventDefault();keys[e.code]=true;
- if(e.code=='KeyC')game.cam=(game.cam+1)%4;
+ if(e.code=='KeyC'){const O=[3,4,0,2,1];game.cam=O[(O.indexOf(game.cam)+1)%O.length];flash(['Bak bilen','Cockpit','Langt bak','Halo','Over bilen'][game.cam],.6)}
  if(e.code=='KeyE')DRS.req=true;
  if(e.code=='KeyM')toggleSound();
  if(e.code=='KeyR'&&game.phase=='run')resetToTrack();
@@ -765,12 +772,11 @@ function initSound(){if(ac)return;try{ac=new(window.AudioContext||window.webkitA
 let vol=.6;try{const v=localStorage.getItem('fjordring-vol');if(v!=null&&+v>=0&&+v<=1)vol=+v}catch(e){}
 function soundFrame(rpm,gear,th,dt){if(!ac||!SND)return;const t=ac.currentTime,on=!(muted||game.phase=='menu')&&vol>0;
  gain.gain.setTargetAtTime(on?.42*vol:0,t,.12);if(!on)return;
- const thr=th?1:0;let f=48+rpm*205;SND.f+=(f-SND.f)*Math.min(1,dt*14);f=SND.f;
+ const thr=th?1:0;const sp0=Math.min(1,Math.abs(st.v)/VMAX);let f=52+sp0*120+rpm*28+thr*6;SND.f+=(f-SND.f)*Math.min(1,dt*2.5);f=SND.f;
  for(const x of SND.osc)x.o.frequency.setTargetAtTime(f*x.m,t,.03);
- SND.lp.frequency.setTargetAtTime(500+rpm*1500+thr*700,t,.08);
- let eg=.16+thr*.12+rpm*.05;
- if(typeof gear=='number'&&gear>SND.gear&&SND.gear>0){SND.eg.gain.cancelScheduledValues(t);SND.eg.gain.setTargetAtTime(eg*.55,t,.02);SND.eg.gain.setTargetAtTime(eg,t+.08,.06)}
- else SND.eg.gain.setTargetAtTime(eg,t,.08);
+ SND.lp.frequency.setTargetAtTime(650+sp0*1100+thr*350,t,.35);
+ let eg=.17+thr*.07+sp0*.04;
+ SND.eg.gain.setTargetAtTime(eg,t,.3);
  SND.gear=typeof gear=='number'?gear:0;
  const sp=Math.abs(st.v)/VMAX;SND.wind.g.gain.setTargetAtTime(sp*sp*.12,t,.2);SND.wind.bq.frequency.setTargetAtTime(300+sp*500,t,.2);
  SND.tyre.g.gain.setTargetAtTime(Math.max(0,Math.min(1,st.slide*1.2)-.25)*(Math.abs(st.v)>8?.05:0)*(wx==2?.4:1),t,.08);
@@ -784,8 +790,8 @@ const VMAX=92,SK=55;
 function nearest(){let best=1e18,bi=st.idx;for(let d=-40;d<=40;d++){const i=(st.idx+d+N)%N,dx=st.x-pts[i].x,dz=st.z-pts[i].z,q=dx*dx+dz*dz;if(q<best){best=q;bi=i}}return bi}
 function botInput(){
  const look=Math.round(5+Math.abs(st.v)*.3/SEG*2.2);
- const tp=pts[(st.idx+look)%N];const want=Math.atan2(tp.x-st.x,tp.z-st.z);const err=wrap(want-st.h);
- let tgt=VMAX;for(let j=0;j<160;j++){const k=curv[(st.idx+j)%N];if(k<1e-4)continue;const r=.9*1.9/k;let vt=(-1+Math.sqrt(1+4*r/SK))*SK/2;if(k>.0042)vt=Math.min(vt,.97*Math.sqrt(13/(k-.0042)));tgt=Math.min(tgt,Math.sqrt(vt*vt+2*24*j*SEG))}
+ const ti=(st.idx+look)%N,tp={x:pts[ti].x+nor[ti].x*RLL[ti],z:pts[ti].z+nor[ti].z*RLL[ti]};const want=Math.atan2(tp.x-st.x,tp.z-st.z);const err=wrap(want-st.h);
+ let tgt=VMAX;for(let j=0;j<200;j++){const k=lcurv[(st.idx+j)%N];if(k<1e-4)continue;const r=.9*1.9/k;let vt=(-1+Math.sqrt(1+4*r/SK))*SK/2;if(k>.0042)vt=Math.min(vt,.97*Math.sqrt(13/(k-.0042)));tgt=Math.min(tgt,Math.sqrt(vt*vt+2*24*j*SEG))}
  tgt*=Math.sqrt(WXS[wx].grip);
  return{th:st.v<tgt-1?1:0,br:st.v>tgt+1?1:0,sx:Math.max(-1,Math.min(1,err*3))}}
 function physics(dt){
@@ -805,24 +811,19 @@ function physics(dt){
  if(st.off)st.v-=st.v*(st.gravel?1.6:.8)*dt;
  if(st.v>vmax&&!st.off)st.v=vmax;
  const geo=st.steer*1.9*Math.max(-1,Math.min(1,st.v/6))/(1+Math.abs(st.v)/SK);
- const aMax=(13+.0042*df)*surf*(br&&st.v>10?.85:1)*(DRS.open?.93:1);
+ const aMax=(14+.0046*df)*surf*(br&&st.v>10?.85:1)*(DRS.open?.93:1);
  let yaw=geo,slide=0;const req=Math.abs(geo*st.v);
  if(req>aMax){const r=aMax/req;yaw=geo*r;slide=Math.min(1,Math.max(0,1-r-.15)*2.4)}
  st.slide=Math.max(slide,spin,br&&st.v>55&&!game.auto?.12:0);
- /* drift: bilens retning (h) og fartsretningen (vh) kan skille lag */
- const hb=live&&!game.auto&&keys.Space&&st.v>6;
- let slipNow=wrap(st.h-st.vh),grip=14;
- if(hb){grip=1.1;yaw=geo*1.6;st.v-=st.v*.35*dt}
- else if(!game.auto&&th&&req>aMax*1.05&&st.v>8&&st.v<62&&!st.off){grip=2.2;yaw=geo*1.15}
- else if(Math.abs(slipNow)>.12){grip=th?2.6:5;yaw=geo*1.25}
- st.yr=(st.yr||0)+(yaw-(st.yr||0))*(game.auto?1:1-Math.exp(-dt*20));st.h+=st.yr*dt;
+ /* grep: bilen følger styringen; over grensen blir det litt understyring, ikke drifting */
+ let slipNow=wrap(st.h-st.vh),grip=req>aMax?9:16;
+ st.yr=(st.yr||0)+(yaw-(st.yr||0))*(game.auto?1:1-Math.exp(-dt*22));st.h+=st.yr*dt;
  slipNow=wrap(st.h-st.vh);
  st.vh+=slipNow*Math.min(1,grip*dt);
  slipNow=wrap(st.h-st.vh);
  if(Math.abs(slipNow)>1.35){st.vh=st.h-Math.sign(slipNow)*.3;st.v*=.45;flash('Spinn!',.8)}
- st.slip=slipNow;st.drift=Math.abs(slipNow)>.18&&st.v>10?1:0;
- if(st.drift){st.v-=Math.abs(Math.sin(slipNow))*st.v*.25*dt;st.slide=Math.max(st.slide,.5)}
- if(live&&!game.auto){if(st.drift&&!st.off){st.combo+=st.v*Math.abs(slipNow)*dt*12}else if(st.combo>0&&!st.drift){if(st.off)flash('Drift tapt',.8);else{st.dscore+=Math.round(st.combo);if(st.combo>STATS.d){STATS.d=Math.round(st.combo);saveStats()}if(st.combo>150)flash('Drift +'+Math.round(st.combo),1)}st.combo=0}if(st.off)st.combo=0}
+ st.slip=slipNow;st.drift=0;st.combo=0;
+ if(Math.abs(slipNow)>.1)st.v-=Math.abs(Math.sin(slipNow))*st.v*.3*dt;
  st.lon+=((st.v-v0)/Math.max(dt,1e-3)-st.lon)*Math.min(1,dt*6);
  st.x+=Math.sin(st.vh)*st.v*dt;st.z+=Math.cos(st.vh)*st.v*dt;
  bumpRemote();
@@ -854,7 +855,7 @@ function finishLap(){
   const k='d'+game.diff;if(!pb[k]||t<pb[k]){pb[k]=t;try{localStorage.setItem('fjordring-pb',JSON.stringify(pb))}catch(e){}}
   if(game.auto)console.log('BOTLAP',t.toFixed(3));
   if(game.mode=='tt'&&(STATS.b[trackIdx]==null||t<STATS.b[trackIdx])){STATS.b[trackIdx]=t;saveStats();flash('Ny rekord '+fmt(t)+'<small>lagret på poengtavlen</small>',2.4);
-   if(ghostRec.length>10){ghost=ghostRec.slice();try{localStorage.setItem('fjordring-ghost-'+trackIdx,JSON.stringify(ghost))}catch(e){}}}}
+   if(ghostRec.length>10){ghost=ghostRec.slice();try{localStorage.setItem('fjordring-ghost2-'+trackIdx,JSON.stringify(ghost))}catch(e){}}}}
  game.lap++;
  if(game.mode=='quali'){game.qLaps++;if(game.last!=null&&(game.qBest==null||game.last<game.qBest))game.qBest=game.last;
   if(game.qLaps>=2){endSession();return}}
@@ -903,15 +904,22 @@ function showInfo(h,s,b,btns){$('infoH').textContent=h;$('infoS').textContent=s;
  $('menu').classList.remove('show');$('info').classList.add('show');game.phase=game.phase=='run'?'done':game.phase;setTimeout(()=>bx.firstChild?.focus(),50)}
 function openMenu(){game.phase='menu';race.on=false;clearAI();$('info').classList.remove('show');$('menu').classList.add('show');(document.querySelector('#modes .sel')||$('startBtn')).focus();menuShots();if(NET.peer)showLobby(NET.conns.size||NET.host?'room':'join')}
 function sel(id,attr,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('sel',x==b);fn(b.dataset[attr])})}
-const MINFO={practice:'Kjør fritt, øv på banen og drift.',tt:'Sett din raskeste runde. Spøkelsesbilen viser rekorden din, og tiden havner på poengtavlen.',race:'Tre runder mot ni datastyrte biler. Du starter som nummer seks og får poeng etter plassering.',quali:'Q1, Q2 og Q3 mot 19 rivaler, slik som en ekte kvalifisering.',online:'Tre runder mot vennene dine som har spillet åpent på samme bane. Alle starter samtidig.'};
+const MINFO={practice:'Kjør fritt og lær deg banen. Følg ideallinjen for raskest mulig runde.',tt:'Sett din raskeste runde. Spøkelsesbilen viser rekorden din, og tiden havner på poengtavlen.',race:'Tre runder mot ni datastyrte biler. Du starter som nummer seks og får poeng etter plassering.',quali:'Q1, Q2 og Q3 mot 19 rivaler, slik som en ekte kvalifisering.',online:'Tre runder mot vennene dine som har spillet åpent på samme bane. Alle starter samtidig.'};
 sel('modes','m',v=>{game.mode=v;$('modeinfo').textContent=MINFO[v];$('modeH').textContent=MNAME[v]});
 const MNAME={practice:'Fri trening',tt:'Tidsprøve',race:'Quick race',quali:'Kvalifisering',online:'Online løp'};
-$('modes').addEventListener('click',e=>{if(e.target.closest('.mc'))$('startBtn').click()});
+$('modes').addEventListener('click',e=>{if(e.target.closest('.mc'))openPick()});
+function openPick(){$('tpMode').textContent=MNAME[game.mode]||'Velg bane';$('trkPick').classList.add('show');setTimeout(()=>{const b=$('tracks').querySelector('.sel')||$('tracks').firstChild;b&&b.focus()},30)}
+$('tpBack').onclick=()=>$('trkPick').classList.remove('show');
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;for(const x of $('tabs').children)x.classList.toggle('on',x==b);
  for(const t of['home','garage','set'])$('tab-'+t).style.display=t==b.dataset.tab?(t=='home'?'flex':'grid'):'none';if(b.dataset.tab=='garage')garageShot()});
 sel('gfxs','g',v=>{gfx=+v;applyGfx()});
-$('tracks').innerHTML=TRACKS.map((t,i)=>`<button data-t="${i}"${i==trackIdx?' class="sel"':''} title="${t.d}">${t.n}</button>`).join('');
-sel('tracks','t',v=>switchTrack(+v));
+$('tracks').innerHTML=TRACKS.map((t,i)=>`<button data-t="${i}"${i==trackIdx?' class="sel"':''}><canvas width="480" height="300"></canvas><b>${t.n}</b><small>${t.d}</small></button>`).join('');
+[...$('tracks').children].forEach((b,i)=>{const c=b.querySelector('canvas'),x=c.getContext('2d'),P=TRACKS[i].cp;let a=1e9,bx=-1e9,cz=1e9,d=-1e9;for(const[u,v]of P){a=Math.min(a,u);bx=Math.max(bx,u);cz=Math.min(cz,v);d=Math.max(d,v)}
+ const sc=Math.min(440/(bx-a),260/(d-cz)),ox=(480-(bx-a)*sc)/2,oz=(300-(d-cz)*sc)/2,m=q=>[ox+(q[0]-a)*sc,300-(oz+(q[1]-cz)*sc)];
+ x.lineJoin='round';for(const[w,col]of[[12,'#0a0c12'],[6,'#e9edf3']]){x.beginPath();for(let k=0;k<=P.length;k++){const p0=m(P[k%P.length]),p1=m(P[(k+1)%P.length]),mx=(p0[0]+p1[0])/2,mz=(p0[1]+p1[1])/2;k?x.quadraticCurveTo(p0[0],p0[1],mx,mz):x.moveTo(mx,mz)}x.lineWidth=w;x.strokeStyle=col;x.stroke()}
+ const s0=m(P[0]);x.fillStyle='#e10600';x.fillRect(s0[0]-3,s0[1]-9,6,18)});
+$('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.t;$('trkPick').classList.remove('show');
+ const go=()=>$('startBtn').click();if(i!==trackIdx){$('loadnote').textContent='Bygger banen …';setTimeout(()=>{switchTrack(i);$('loadnote').textContent='';go()},30)}else go()});
 setTimeout(()=>{for(const x of $('gfxs').children)x.classList.toggle('sel',+x.dataset.g===gfx)},0);
 function switchTrack(i){if(i===trackIdx||$('tracks').dataset.lock)return;race.on=false;clearAI();buildWorld(i);applyGfx();place(N-3);for(const x of $('tracks').children)x.classList.toggle('sel',+x.dataset.t===i);$('trackinfo').textContent=TRACKS[i].d;applyWeather();menuShots(true)}sel('diffs','d',v=>game.diff=+v);
 $('startBtn').onclick=()=>{initSound();game.mode=='quali'?startQuali():game.mode=='online'?startOnline():startRun()};
@@ -943,11 +951,12 @@ function updateCamera(dt){
  const fx=Math.sin(st.h),fz=Math.cos(st.h);let p,l;const u=car.userData;
  if(game.cam==3){car.updateMatrixWorld(true);p=_v1.set(0,1.32,-.08).applyMatrix4(car.matrixWorld).clone();l=_v2.set(0,.42,22).applyMatrix4(car.matrixWorld).clone()}
  else if(game.cam==1){car.updateMatrixWorld(true);p=_v1.set(0,.93,.22).applyMatrix4(car.matrixWorld).clone();l=_v2.set(0,.75,30).applyMatrix4(car.matrixWorld).clone()}
+ else if(game.cam==4){car.updateMatrixWorld(true);p=_v1.set(0,2.05,-3.2).applyMatrix4(car.matrixWorld).clone();l=_v2.set(0,.9,18).applyMatrix4(car.matrixWorld).clone()}
  else if(game.cam==0){p=new THREE.Vector3(st.x-fx*7.6,2.5,st.z-fz*7.6);l=new THREE.Vector3(st.x+fx*6,1.1,st.z+fz*6)}
  else{p=new THREE.Vector3(st.x-fx*14,7,st.z-fz*14);l=new THREE.Vector3(st.x+fx*10,0,st.z+fz*10)}
- const rig=game.cam==1||game.cam==3;const k=rig||!camInit?1:1-Math.exp(-dt*7);camPos.lerp(p,k);camLook.lerp(l,rig||!camInit?1:1-Math.exp(-dt*12));camInit=true;
+ const rig=game.cam==1||game.cam==3||game.cam==4;const k=rig||!camInit?1:1-Math.exp(-dt*7);camPos.lerp(p,k);camLook.lerp(l,rig||!camInit?1:1-Math.exp(-dt*12));camInit=true;
  camera.position.copy(camPos);if(!rig&&st.v>40){const sh=(st.v-40)/52*.025;camera.position.y+=Math.sin(performance.now()*.05)*sh}camera.lookAt(camLook);
- camera.near=rig?.04:.1;camera.fov=(game.cam==1?74:game.cam==3?70:62)+Math.max(0,st.v)/VMAX*(rig?6:12);camera.updateProjectionMatrix();
+ camera.near=rig?.04:.1;camera.fov=(game.cam==1?74:game.cam==3?70:game.cam==4?64:62)+Math.max(0,st.v)/VMAX*(rig?6:12);camera.updateProjectionMatrix();
  if(u.helmet)u.helmet.visible=game.cam!=1;if(u.cock)u.cock.visible=game.cam!=1;if(u.visor)u.visor.visible=game.cam!=1;
  if(u.sw){u.sw.rotation.z=-st.steer*1.3;if(game.cam==1&&(swT-=dt)<=0){swT=1/15;drawWheelScreen(car)}}}
 
@@ -1015,7 +1024,7 @@ function drawOnline(){const el=$('online');if(!room||!remote.size){el.style.disp
  el.style.display='block';const rows=[{n:myName()+' (deg)',b:game.best,d:st.dscore,me:1},...[...remote.values()].map(r=>({n:r.n,b:r.d.b,d:r.d.d}))].sort((a,b)=>(a.b??1e9)-(b.b??1e9));
  const key=rows.map(r=>r.n+r.b+r.d).join('|');if(el.dataset.k===key)return;el.dataset.k=key;
  el.textContent='';const h=document.createElement('b');h.textContent='Online nå · '+rows.length+' førere';el.appendChild(h);
- rows.forEach((r,i)=>{const d=document.createElement('div');if(r.me)d.className='me';const a=document.createElement('span');a.textContent=(i+1)+'. '+r.n;const b=document.createElement('span');b.textContent=r.b!=null?fmt(r.b):r.d+' drift';d.append(a,b);el.appendChild(d)})}
+ rows.forEach((r,i)=>{const d=document.createElement('div');if(r.me)d.className='me';const a=document.createElement('span');a.textContent=(i+1)+'. '+r.n;const b=document.createElement('span');b.textContent=r.b!=null?fmt(r.b):'–';d.append(a,b);el.appendChild(d)})}
 /* PeerJS: én spiller er vert, de andre kobler seg til med banekoden i lenken */
 const NET={map:new Map(),me:{},peer:null,conns:new Set(),host:false,code:null,myId:null,
  peers(){return[...this.map.values()]},
@@ -1082,7 +1091,7 @@ setInterval(renderLobby,400);
  $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('copyBtn').textContent='Kopiert!'}catch(e){$('link').select()}}}
 
 /* ---------- Statistikk, poeng og grafikk ---------- */
-const STATS=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('fjordring-stats')||'{}')}catch(e){}const b=Array.isArray(s.b)?s.b.slice(0,TRACKS.length):[];while(b.length<TRACKS.length)b.push(null);return{p:+s.p||0,b:b.map(x=>typeof x=='number'&&x>10?x:null),d:+s.d||0,races:+s.races||0,wins:+s.wins||0}})();
+const STATS=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('fjordring-stats')||'{}')}catch(e){}if(s.tv!==2){s.b=[];s.tv=2}const b=Array.isArray(s.b)?s.b.slice(0,TRACKS.length):[];while(b.length<TRACKS.length)b.push(null);return{p:+s.p||0,b:b.map(x=>typeof x=='number'&&x>10?x:null),d:+s.d||0,races:+s.races||0,wins:+s.wins||0,tv:2}})();
 function saveStats(){try{localStorage.setItem('fjordring-stats',JSON.stringify(STATS))}catch(e){}LB.submit()}
 const PTS=[25,18,15,12,10,8,6,4,2,1];
 function lbRow(){const r={n:myName(),p:STATS.p,d:Math.round(STATS.d),w:STATS.wins};STATS.b.forEach((t,i)=>r['b'+i]=t==null?null:+t.toFixed(3));return r}
@@ -1120,7 +1129,7 @@ function smoke(dt){smT-=dt;
 
 /* ---------- Spøkelsesbil i tidsprøve ---------- */
 let ghost=null,ghostRec=[],ghostCar=null,ghostRT=0;
-function loadGhost(){ghost=null;try{const g=JSON.parse(localStorage.getItem('fjordring-ghost-'+trackIdx)||'null');if(Array.isArray(g)&&g.length>10)ghost=g}catch(e){}}
+function loadGhost(){ghost=null;try{const g=JSON.parse(localStorage.getItem('fjordring-ghost2-'+trackIdx)||'null');if(Array.isArray(g)&&g.length>10)ghost=g}catch(e){}}
 function ghostMesh(){if(ghostCar)return ghostCar;ghostCar=makeCar('#bfe9ff','#ffffff','');ghostCar.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.32;o.material.depthWrite=false;o.castShadow=false}});ghostCar.visible=false;scene.add(ghostCar);return ghostCar}
 function ghostFrame(dt){const g=ghostMesh();g.visible=false;if(game.mode!='tt'||!game.timed||game.phase!='run')return;
  const t=game.t-game.lapStart;ghostRT+=dt;if(ghostRT>=.05){ghostRT=0;ghostRec.push([+st.x.toFixed(1),+st.z.toFixed(1),+st.h.toFixed(2)])}
@@ -1128,16 +1137,24 @@ function ghostFrame(dt){const g=ghostMesh();g.visible=false;if(game.mode!='tt'||
  g.position.set(a[0]+(b[0]-a[0])*u,0,a[1]+(b[1]-a[1])*u);g.rotation.y=a[2]+wrap(b[2]-a[2])*u;g.visible=true}
 
 /* ---------- Løp mot datastyrte biler og venner ---------- */
-var vprof=new Float32Array(N);
+var vprof=new Float32Array(N),RLL=new Float32Array(N),lcurv=new Float32Array(N);
+/* ideallinje: minste-kurvatur-linje (utside, innside, utside) innenfor banen */
+function computeLine(){const L=new Float32Array(N),lim=HW-1.5;
+ for(const[k,it]of[[60,160],[25,160],[10,140],[4,100],[2,60]])for(let r=0;r<it;r++)for(let i=0;i<N;i++){const a=(i-k+N)%N,b=(i+k)%N;
+  const ax=pts[a].x+nor[a].x*L[a],az=pts[a].z+nor[a].z*L[a],bx=pts[b].x+nor[b].x*L[b],bz=pts[b].z+nor[b].z*L[b];
+  const mx=(ax+bx)/2-pts[i].x,mz=(az+bz)/2-pts[i].z;L[i]=Math.max(-lim,Math.min(lim,mx*nor[i].x+mz*nor[i].z))}
+ RLL=L;const hx=new Float32Array(N);
+ for(let i=0;i<N;i++){const a=(i+N-1)%N,b=(i+1)%N;hx[i]=Math.atan2(pts[b].x+nor[b].x*L[b]-pts[a].x-nor[a].x*L[a],pts[b].z+nor[b].z*L[b]-pts[a].z-nor[a].z*L[a])}
+ lcurv=new Float32Array(N);for(let i=0;i<N;i++){const a=(i+N-4)%N,b=(i+4)%N;const ds=Math.hypot(pts[b].x+nor[b].x*L[b]-pts[a].x-nor[a].x*L[a],pts[b].z+nor[b].z*L[b]-pts[a].z-nor[a].z*L[a])||1;lcurv[i]=Math.abs(wrap(hx[b]-hx[a]))/ds}}
 function computeVprof(){vprof=new Float32Array(N);
- for(let i=0;i<N;i++){const k=curv[i];let v=92;if(k>1e-4){const r=.9*1.9/k;v=(-1+Math.sqrt(1+4*r/SK))*SK/2;if(k>.0042)v=Math.min(v,.97*Math.sqrt(13/(k-.0042)))}vprof[i]=Math.min(92,v)}
+ for(let i=0;i<N;i++){const k=lcurv[i];let v=92;if(k>1e-4){const r=.9*1.9/k;v=(-1+Math.sqrt(1+4*r/SK))*SK/2;if(k>.0042)v=Math.min(v,.97*Math.sqrt(13/(k-.0042)))}vprof[i]=Math.min(92,v)}
  for(let pass=0;pass<2;pass++)for(let i=N-1;i>=0;i--){const j=(i+1)%N;vprof[i]=Math.min(vprof[i],Math.sqrt(vprof[j]**2+2*24*SEG))}}
 const race={on:false,kind:null,laps:3,t0:0,ai:[],pS:0,lastIdx:0,done:false,id:null,myFt:null,goSend:null,order:null};
 function clearAI(){for(const c of race.ai)scene.remove(c.mesh);race.ai=[]}
 function gridSpot(k){const s=-8-k*8,i=((Math.round(s/SEG))%N+N)%N,sd=k%2?3:-3;return{s,i,sd}}
 function placeGrid(k){const g=gridSpot(k);place(g.i);st.x+=nor[g.i].x*g.sd;st.z+=nor[g.i].z*g.sd;race.lastIdx=st.idx;race.pS=g.s}
 function aiPos(c){const sm=((c.s%LEN)+LEN)%LEN,f=sm/SEG,i=Math.floor(f)%N,j=(i+1)%N,u=f-Math.floor(f),p=pts[i],q=pts[j];c.idx=i;
- c.x=p.x+(q.x-p.x)*u+nor[i].x*c.lat;c.z=p.z+(q.z-p.z)*u+nor[i].z*c.lat;
+ const la=Math.max(-HW+1.2,Math.min(HW-1.2,c.lat+RLL[i]*Math.min(1,Math.max(0,(c.s+40)/200))));c.x=p.x+(q.x-p.x)*u+nor[i].x*la;c.z=p.z+(q.z-p.z)*u+nor[i].z*la;
  c.mesh.position.set(c.x,0,c.z);c.mesh.rotation.y=head[i]-Math.atan2(c.dl||0,Math.max(4,c.v*.05))}
 function setupRace(kind,slot){
  clearAI();race.on=true;race.kind=kind;race.done=false;race.myFt=null;race.t0=0;
@@ -1195,7 +1212,7 @@ function showBoard(){
  const tb=(list,f,fmtv)=>`<table>${list.map((r,i)=>`<tr class="${r.n===mine.n?'me':''}"><td>${i+1}</td><td>${esc(r.n)}</td><td>${fmtv(r)}</td></tr>`).join('')||'<tr><td></td><td>Ingen ennå</td><td></td></tr>'}</table>`;
  let html=`<p class="note" style="margin-top:0">${LB.note()}</p><h3 style="margin:8px 0 4px">Mest poeng</h3><div class="tbl" style="max-height:none">${tb(top,'p',r=>r.p+' p · '+r.w+' seire')}</div>`;
  TRACKS.forEach((t,i)=>{const l=all.filter(r=>r['b'+i]!=null).sort((a,b)=>a['b'+i]-b['b'+i]).slice(0,8);html+=`<h3 style="margin:14px 0 4px">Raskeste runde · ${esc(t.n)}</h3>${tb(l,'b'+i,r=>fmt(r['b'+i]))}`});
- html+=`<h3 style="margin:14px 0 4px">Beste drift</h3>${tb(all.filter(r=>r.d>0).sort((a,b)=>b.d-a.d).slice(0,8),'d',r=>r.d+' poeng')}`;
+ 
  html+=`<p class="note">Poeng får du i Quick race og Online løp (25 for seier, 18 for andreplass og så videre). Rundetider teller bare fra Tidsprøve, uten å kjøre utenfor banen.</p>`;
  showInfo('Poengtavle','Konkurrer mot alle som har spilt',`<div class="tbl">${html}</div>`,[['Tilbake',openMenu]]);LB.refresh&&LB.refresh()}
 
@@ -1240,10 +1257,7 @@ function frame(now){
 /* ideallinje: minste-kurvatur-linje innenfor banen, farget etter fartsprofilen (grønn gass, gul løft, rød brems) */
 var lineOn=1;try{if(localStorage.getItem('fjordring-line')==='0')lineOn=0}catch(e){}
 var RL,CHEV;function mkChev(){return tex(64,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#fff';x.beginPath();x.moveTo(w*.08,h*.95);x.lineTo(w*.5,h*.5);x.lineTo(w*.92,h*.95);x.lineTo(w*.92,h*.6);x.lineTo(w*.5,h*.12);x.lineTo(w*.08,h*.6);x.closePath();x.fill()})}
-function buildLine(){if(!CHEV)CHEV=mkChev();const L=new Float32Array(N),lim=HW-1.4;
- for(const[k,it]of[[40,150],[16,150],[6,120],[2,60]])for(let r=0;r<it;r++)for(let i=0;i<N;i++){const a=(i-k+N)%N,b=(i+k)%N;
-  const ax=pts[a].x+nor[a].x*L[a],az=pts[a].z+nor[a].z*L[a],bx=pts[b].x+nor[b].x*L[b],bz=pts[b].z+nor[b].z*L[b];
-  const mx=(ax+bx)/2-pts[i].x,mz=(az+bz)/2-pts[i].z;L[i]=Math.max(-lim,Math.min(lim,mx*nor[i].x+mz*nor[i].z))}
+function buildLine(){if(!CHEV)CHEV=mkChev();const L=RLL;
  const G=new THREE.Color('#2bd35a').convertSRGBToLinear(),Y=new THREE.Color('#ffc928').convertSRGBToLinear(),Rd=new THREE.Color('#ff2a1f').convertSRGBToLinear();
  const pos=[],col=[],uv=[],w=.55;const cols=[];
  for(let i=0;i<N;i++){let dec=false;for(let j=1;j<=10;j++)if(vprof[(i+j)%N]<vprof[i]-.6){dec=true;break}
