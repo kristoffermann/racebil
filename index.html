@@ -393,6 +393,7 @@ function buildWorld(ti){
  for(let i=0;i<N;i++){const a=pts[(i+N-1)%N],b=pts[(i+1)%N];const t=new THREE.Vector3(b.x-a.x,0,b.z-a.z).normalize();tan.push(t);nor.push(new THREE.Vector3(-t.z,0,t.x));head.push(Math.atan2(t.x,t.z))}
  for(let i=0;i<N;i++)scurv.push(wrap(head[(i+3)%N]-head[(i+N-3)%N])/(6*SEG));
  for(const c of scurv)curv.push(Math.abs(c));
+ buildHeight();
 const C=h=>new THREE.Color(h);
 let BX0=1e9,BX1=-1e9,BZ0=1e9,BZ1=-1e9;for(const p of pts){BX0=Math.min(BX0,p.x);BX1=Math.max(BX1,p.x);BZ0=Math.min(BZ0,p.z);BZ1=Math.max(BZ1,p.z)}BX0-=350;BX1+=350;BZ0-=350;BZ1+=350;
 
@@ -582,7 +583,7 @@ if(TR.theme=='fjord'||TR.theme=='park'||TR.theme=='forest'){let seed=7;const rnd
   const rot=new THREE.Group();rot.position.set(0,60,2);for(let k=0;k<3;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.4,26,.4),m);b.position.y=13;const arm=new THREE.Group();arm.rotation.z=k*Math.PI*2/3;arm.add(b);rot.add(arm)}
   g.add(rot);g.position.set(x,0,z);g.rotation.y=Math.atan2(mx-x,mz-z);g.traverse(q=>{if(q.isMesh)q.castShadow=true});world.add(g);world.userData.spin.push({o:rot,ax:'z',v:.9+rnd()*.4});made++}}
 }
- computeMap();computeLine();computeVprof();computeDRS();loadGhost();linObj(world);buildLine();buildFlood();
+ computeMap();computeLine();computeVprof();computeDRS();loadGhost();linObj(world);buildLine();buildFlood();elevateWorld();
 }
 /* ---------- Bil ---------- */
 /* myk form: tverrsnitt (avrundede firkanter) som bindes sammen langs bilen */
@@ -717,7 +718,7 @@ let car=teamCar(0,0,true);scene.add(car);
 const SKN=600,skid=new THREE.InstancedMesh(new THREE.PlaneGeometry(.38,1.4).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.55,depthWrite:false}),SKN);
 skid.count=0;scene.add(skid);let skI=0;const skO=new THREE.Object3D();
 let SIM=false;
-function addSkid(x,z,h){if(SIM)return;skO.position.set(x,.075,z);skO.rotation.set(0,h,0);skO.updateMatrix();skid.setMatrixAt(skI,skO.matrix);skI=(skI+1)%SKN;skid.count=Math.min(SKN,skid.count+1);skid.instanceMatrix.needsUpdate=true}
+function addSkid(x,z,h){if(SIM)return;skO.position.set(x,.075+hAt(x,z),z);skO.rotation.set(0,h,0);skO.updateMatrix();skid.setMatrixAt(skI,skO.matrix);skI=(skI+1)%SKN;skid.count=Math.min(SKN,skid.count+1);skid.instanceMatrix.needsUpdate=true}
 
 /* ---------- Minikart ---------- */
 const mc=$('map');let mx=mc.getContext('2d');let mnx,mxx,mnz,mxz,msc;
@@ -820,6 +821,7 @@ function physics(dt){
  if(br){if(st.v>.5)st.v-=(14+.0035*df)*surf*dt;else if(live&&!th)st.v=Math.max(-12,st.v-8*dt);else if(st.v>0)st.v=0}
  if(!th&&!br)st.v-=Math.sign(st.v)*Math.min(Math.abs(st.v),(2.5+.0005*df)*dt);
  if(st.off)st.v-=st.v*(st.gravel?1.6:.8)*dt;
+ if(live&&!SIM)st.v-=9.81*.75*slopeAt(st.x,st.z,st.vh)*dt;
  if(st.v>vmax&&!st.off)st.v=vmax;
  const geo=st.steer*1.9*Math.max(-1,Math.min(1,st.v/6))/(1+Math.abs(st.v)/SK);
  const aMax=(14+.0046*df)*surf*(br&&st.v>10?.85:1)*(DRS.open?.93:1);
@@ -957,14 +959,14 @@ let flashT=0;function flash(h,s){if(SIM)return;$('msg').innerHTML=h;flashT=s}
 const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();let camInit=false;
 let swT=0;const _v1=new THREE.Vector3(),_v2=new THREE.Vector3();
 function updateCamera(dt){
- if(game.phase=='menu'){const a=performance.now()*.00011,u0=car.userData;camera.position.set(st.x+Math.sin(a)*8.5,1.9,st.z+Math.cos(a)*8.5);camera.lookAt(st.x,.55,st.z);camera.fov=48;camera.near=.1;camera.updateProjectionMatrix();
+ if(game.phase=='menu'){const a=performance.now()*.00011,u0=car.userData;{const cy=car.position.y;camera.position.set(st.x+Math.sin(a)*8.5,1.9+cy,st.z+Math.cos(a)*8.5);camera.lookAt(st.x,.55+cy,st.z)}camera.fov=48;camera.near=.1;camera.updateProjectionMatrix();
   if(u0.helmet)u0.helmet.visible=true;if(u0.cock)u0.cock.visible=true;if(u0.visor)u0.visor.visible=true;camInit=false;return}
  const fx=Math.sin(st.h),fz=Math.cos(st.h);let p,l;const u=car.userData;
  if(game.cam==3){car.updateMatrixWorld(true);p=_v1.set(0,1.32,-.08).applyMatrix4(car.matrixWorld).clone();l=_v2.set(0,.42,22).applyMatrix4(car.matrixWorld).clone()}
  else if(game.cam==1){car.updateMatrixWorld(true);p=_v1.set(0,.93,.22).applyMatrix4(car.matrixWorld).clone();l=_v2.set(0,.75,30).applyMatrix4(car.matrixWorld).clone()}
  else if(game.cam==4){car.updateMatrixWorld(true);p=_v1.set(0,2.05,-3.2).applyMatrix4(car.matrixWorld).clone();l=_v2.set(0,.9,18).applyMatrix4(car.matrixWorld).clone()}
- else if(game.cam==0){p=new THREE.Vector3(st.x-fx*7.6,2.5,st.z-fz*7.6);l=new THREE.Vector3(st.x+fx*6,1.1,st.z+fz*6)}
- else{p=new THREE.Vector3(st.x-fx*14,7,st.z-fz*14);l=new THREE.Vector3(st.x+fx*10,0,st.z+fz*10)}
+ else if(game.cam==0){p=new THREE.Vector3(st.x-fx*7.6,2.5+hAt(st.x-fx*7.6,st.z-fz*7.6),st.z-fz*7.6);l=new THREE.Vector3(st.x+fx*6,1.1+hAt(st.x+fx*6,st.z+fz*6),st.z+fz*6)}
+ else{p=new THREE.Vector3(st.x-fx*14,7+hAt(st.x-fx*14,st.z-fz*14),st.z-fz*14);l=new THREE.Vector3(st.x+fx*10,hAt(st.x+fx*10,st.z+fz*10),st.z+fz*10)}
  const rig=game.cam==1||game.cam==3||game.cam==4;const k=rig||!camInit?1:1-Math.exp(-dt*7);camPos.lerp(p,k);camLook.lerp(l,rig||!camInit?1:1-Math.exp(-dt*12));camInit=true;
  camera.position.copy(camPos);if(!rig&&st.v>40){const sh=(st.v-40)/52*.025;camera.position.y+=Math.sin(performance.now()*.05)*sh}camera.lookAt(camLook);
  camera.near=rig?.04:.1;camera.fov=(game.cam==1?74:game.cam==3?70:game.cam==4?64:62)+Math.max(0,st.v)/VMAX*(rig?6:12);camera.updateProjectionMatrix();
@@ -1025,7 +1027,7 @@ function updateRemote(dt,now){
   r.d=d;const age=Math.min(.3,(Date.now()-p.updatedAt)/1000);
   const tx=d.x+Math.sin(d.vh)*d.v*age,tz=d.z+Math.cos(d.vh)*d.v*age,f=1-Math.exp(-dt*12);
   if((tx-r.cx)**2+(tz-r.cz)**2>400){r.cx=tx;r.cz=tz}else{r.cx+=(tx-r.cx)*f;r.cz+=(tz-r.cz)*f}
-  r.ch+=wrap(d.h-r.ch)*f;r.mesh.position.set(r.cx,0,r.cz);r.mesh.rotation.y=r.ch;
+  r.ch+=wrap(d.h-r.ch)*f;r.mesh.position.set(r.cx,hAt(r.cx,r.cz),r.cz);r.mesh.rotation.y=r.ch;
   for(const w of r.mesh.userData.wheels)w.children[0].rotation.x+=Math.min(d.v||0,7.5)*dt/.36}
  for(const[k,r]of remote)if(!seen.has(k)){scene.remove(r.mesh);remote.delete(k)}
  if(now-lastSend>50&&(game.phase!='menu'||NET.lobby=='room')){lastSend=now;
@@ -1134,7 +1136,7 @@ const smokeTex=tex(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,0,32,32,
 const SMOKE=[];for(let i=0;i<150;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}));s.visible=false;s.userData.life=0;scene.add(s);SMOKE.push(s)}
 let smI=0,smT=0;
 function smoke(dt){smT-=dt;
- if(gfx>0&&smT<=0&&(st.slide>.3||st.drift)&&Math.abs(st.v)>5&&game.phase=='run'){smT=gfx==2?.03:.06;const fx=Math.sin(st.h),fz=Math.cos(st.h);
+ if(false&&(st.slide>.3||st.drift)&&Math.abs(st.v)>5&&game.phase=='run'){smT=gfx==2?.03:.06;const fx=Math.sin(st.h),fz=Math.cos(st.h);
   for(const sd of[-1,1]){const s=SMOKE[smI];smI=(smI+1)%SMOKE.length;s.position.set(st.x-fx*1.6+fz*sd*.84,.4,st.z-fz*1.6-fx*sd*.84);s.userData.life=1;s.visible=true}}
  for(const s of SMOKE){if(!s.visible)continue;s.userData.life-=dt*.9;const l=s.userData.life;if(l<=0){s.visible=false;continue}const k=1+(1-l)*5;s.scale.set(k,k,k);s.position.y+=dt*.8;s.material.opacity=l*.45}}
 
@@ -1145,9 +1147,42 @@ function ghostMesh(){if(ghostCar)return ghostCar;ghostCar=makeCar('#bfe9ff','#ff
 function ghostFrame(dt){const g=ghostMesh();g.visible=false;if(game.mode!='tt'||!game.timed||game.phase!='run')return;
  const t=game.t-game.lapStart;ghostRT+=dt;if(ghostRT>=.05){ghostRT=0;ghostRec.push([+st.x.toFixed(1),+st.z.toFixed(1),+st.h.toFixed(2)])}
  if(!ghost)return;const f=t/.05,i=Math.floor(f);if(i+1>=ghost.length)return;const a=ghost[i],b=ghost[i+1],u=f-i;
- g.position.set(a[0]+(b[0]-a[0])*u,0,a[1]+(b[1]-a[1])*u);g.rotation.y=a[2]+wrap(b[2]-a[2])*u;g.visible=true}
+ {const gx=a[0]+(b[0]-a[0])*u,gz=a[1]+(b[1]-a[1])*u;g.position.set(gx,hAt(gx,gz),gz)}g.rotation.y=a[2]+wrap(b[2]-a[2])*u;g.visible=true}
 
 /* ---------- Løp mot datastyrte biler og venner ---------- */
+/* bakker: høydeprofil langs banen (andel av runden, meter over bakken) */
+var EP={Fjordring:[[0,6],[.1,8],[.16,3],[.3,14],[.42,22],[.55,12],[.68,3],[.85,9],[1,6]],Havnebyen:[[0,1],[.3,3],[.6,1],[.8,0],[1,1]],Solvika:[[0,3],[.25,8],[.5,2],[.75,6],[1,3]],
+ Monza:[[0,2],[.25,4],[.45,7],[.7,3],[1,2]],Spa:[[0,16],[.092,18],[.158,2],[.186,18],[.3,26],[.43,34],[.51,24],[.6,14],[.66,10],[.74,4],[.84,8],[.89,11],[.955,14],[1,16]],Silverstone:[[0,2],[.3,4],[.55,6],[.8,3],[1,2]]};
+var EL,HF;
+function elevAt(fr){const P=EP[TR.n]||[[0,0],[1,0]];fr=((fr%1)+1)%1;for(let k=0;k<P.length-1;k++){const[a,ha]=P[k],[b,hb]=P[k+1];if(fr>=a&&fr<=b){const u=(fr-a)/Math.max(1e-6,b-a);return ha+(hb-ha)*(1-Math.cos(u*Math.PI))/2}}return P[0][1]}
+function hAt(x,z){const H=HF;if(!H)return 0;const fx=(x-H.x0)/H.c,fz=(z-H.z0)/H.c;if(fx<0||fz<0||fx>=H.nx-1||fz>=H.nz-1)return 0;const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*H.nx+i,h=H.h;return(h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+H.nx]*(1-u)+h[k+H.nx+1]*u)*v}
+function slopeAt(x,z,hd){const fx=Math.sin(hd),fz=Math.cos(hd);return(hAt(x+fx*2,z+fz*2)-hAt(x-fx*2,z-fz*2))/4}
+function buildHeight(){EL=new Float32Array(N);for(let i=0;i<N;i++)EL[i]=elevAt(i/N);
+ let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of pts){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.z);d=Math.max(d,p.z)}
+ const M=700,cs=8,x0=a-M,z0=c-M,nx=Math.ceil((b-a+2*M)/cs)+1,nz=Math.ceil((d-c+2*M)/cs)+1,n=nx*nz;
+ const nd=new Float32Array(n).fill(1e9),ni=new Int32Array(n).fill(-1),RB=WALL+90,rc=Math.ceil(RB/cs);
+ for(let i=0;i<N;i++){const p=pts[i],ci=Math.round((p.x-x0)/cs),cj=Math.round((p.z-z0)/cs);for(let jj=cj-rc;jj<=cj+rc;jj++){if(jj<0||jj>=nz)continue;for(let ii=ci-rc;ii<=ci+rc;ii++){if(ii<0||ii>=nx)continue;const dx=x0+ii*cs-p.x,dz=z0+jj*cs-p.z,q=dx*dx+dz*dz,k=jj*nx+ii;if(q<nd[k]){nd[k]=q;ni[k]=i}}}}
+ const S=[];for(let i=0;i<N;i+=20)S.push([pts[i].x,pts[i].z,EL[i]]);
+ const h=new Float32Array(n);
+ for(let jj=0;jj<nz;jj++)for(let ii=0;ii<nx;ii++){const k=jj*nx+ii,x=x0+ii*cs,z=z0+jj*cs;let sw=0,sh=0,dm=1e18;
+  for(const q of S){const dx=x-q[0],dz=z-q[1],dd=dx*dx+dz*dz;if(dd<dm)dm=dd;const w=1/(dd+2500);sw+=w;sh+=w*q[2]}
+  let F=sh/sw;dm=Math.sqrt(dm);F*=1-Math.min(1,Math.max(0,(dm-250)/400))**2*(3-2*Math.min(1,Math.max(0,(dm-250)/400)));
+  if(ni[k]>=0){const dd=Math.sqrt(nd[k]),t=Math.min(1,Math.max(0,(dd-(WALL+6))/80)),w=t*t*(3-2*t);h[k]=EL[ni[k]]*(1-w)+F*w}else h[k]=F}
+ HF={x0,z0,c:cs,nx,nz,h,nd}}
+/* løfter alt i world-gruppen opp på terrenget */
+function elevateWorld(){const o=new THREE.Object3D(),m4=new THREE.Matrix4();
+ for(const ob of world.children.slice()){
+  if(ob.isInstancedMesh){for(let i=0;i<ob.count;i++){ob.getMatrixAt(i,m4);m4.elements[13]+=hAt(m4.elements[12],m4.elements[14]);ob.setMatrixAt(i,m4)}ob.instanceMatrix.needsUpdate=true;continue}
+  if(ob.isMesh&&ob.geometry&&!ob.userData.rigid){const g=ob.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const sc=Math.max(ob.scale.x,ob.scale.y,ob.scale.z);
+   if(g.boundingSphere.radius*sc>25){ob.updateMatrix();const ng=g.clone();ng.applyMatrix4(ob.matrix);const P=ng.attributes.position;for(let i=0;i<P.count;i++)P.setY(i,P.getY(i)+hAt(P.getX(i),P.getZ(i)));P.needsUpdate=true;ng.computeBoundingSphere();ng.computeBoundingBox();
+    ob.geometry=ng;ob.position.set(0,0,0);ob.rotation.set(0,0,0);ob.scale.set(1,1,1);ob.updateMatrix();continue}}
+  ob.position.y+=hAt(ob.position.x,ob.position.z)}
+ /* terreng som følger bakkene */
+ const H=HF,cs=16,w=(H.nx-1)*H.c,d=(H.nz-1)*H.c,sx=Math.round(w/cs),sz=Math.round(d/cs),g=new THREE.PlaneGeometry(w,d,sx,sz);g.rotateX(-Math.PI/2);g.translate(H.x0+w/2,0,H.z0+d/2);
+ const P=g.attributes.position,uv=g.attributes.uv;
+ for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i);const ci=Math.round((x-H.x0)/H.c),cj=Math.round((z-H.z0)/H.c),dd=Math.sqrt(H.nd[Math.min(H.nz-1,Math.max(0,cj))*H.nx+Math.min(H.nx-1,Math.max(0,ci))]);
+  const low=dd<WALL+8?.5:dd<WALL+30?.5*(1-(dd-WALL-8)/22):0;P.setY(i,hAt(x,z)-.15-low);uv.setXY(i,(x+3000)/6000,1-(z+3000)/6000)}
+ g.computeVertexNormals();const t=new THREE.Mesh(g,ground.material);t.receiveShadow=true;t.userData.rigid=1;world.add(t)}
 var vprof=new Float32Array(N),RLL=new Float32Array(N),lcurv=new Float32Array(N);
 /* ideallinje: minste-kurvatur-linje (utside, innside, utside) innenfor banen */
 function computeLine(){const L=new Float32Array(N),lim=HW-1.5;
@@ -1166,7 +1201,7 @@ function gridSpot(k){const s=-8-k*8,i=((Math.round(s/SEG))%N+N)%N,sd=k%2?3:-3;re
 function placeGrid(k){const g=gridSpot(k);place(g.i);st.x+=nor[g.i].x*g.sd;st.z+=nor[g.i].z*g.sd;race.lastIdx=st.idx;race.pS=g.s}
 function aiPos(c){const sm=((c.s%LEN)+LEN)%LEN,f=sm/SEG,i=Math.floor(f)%N,j=(i+1)%N,u=f-Math.floor(f),p=pts[i],q=pts[j];c.idx=i;
  const la=Math.max(-HW+1.2,Math.min(HW-1.2,c.lat+RLL[i]*Math.min(1,Math.max(0,(c.s+40)/200))));c.x=p.x+(q.x-p.x)*u+nor[i].x*la;c.z=p.z+(q.z-p.z)*u+nor[i].z*la;
- c.mesh.position.set(c.x,0,c.z);c.mesh.rotation.y=head[i]-Math.atan2(c.dl||0,Math.max(4,c.v*.05))}
+ c.mesh.position.set(c.x,hAt(c.x,c.z),c.z);c.mesh.rotation.order='YXZ';c.mesh.rotation.y=head[i]-Math.atan2(c.dl||0,Math.max(4,c.v*.05));c.mesh.rotation.x=-Math.atan(slopeAt(c.x,c.z,head[i]))}
 function setupRace(kind,slot){
  clearAI();race.on=true;race.kind=kind;race.done=false;race.myFt=null;race.t0=0;
  if(kind=='race'){const pool=[];TEAMS.forEach((t,ti)=>DRIVERS[ti].forEach((n,di)=>{if(!(ti==myCol&&di==myDrv))pool.push({n,t,ti,di,sk:t.s*.7+DSK[ti][di]*.3})}));
@@ -1249,10 +1284,10 @@ function frame(now){
   if(game.lightT>=game.goAt){game.phase='run';game.timed=true;game.lapStart=game.t;game.half=false;race.t0=game.t;flash('KJØR!',1)}}
  const{yaw}=physics(dt);
  if(game.phase=='run')lapLogic();
- car.position.set(st.x,0,st.z);car.rotation.y=st.h;car.rotation.z+=(-yaw*Math.max(0,st.v)*.0009-car.rotation.z)*Math.min(1,dt*8);car.rotation.x+=(Math.max(-.03,Math.min(.04,-st.lon*.0009))-car.rotation.x)*Math.min(1,dt*8);
+ car.position.set(st.x,hAt(st.x,st.z),st.z);car.rotation.order='YXZ';car.rotation.y=st.h;car.rotation.z+=(-yaw*Math.max(0,st.v)*.0009-car.rotation.z)*Math.min(1,dt*8);car.rotation.x+=(Math.max(-.03,Math.min(.04,-st.lon*.0009))-Math.atan(slopeAt(st.x,st.z,st.h))-car.rotation.x)*Math.min(1,dt*8);
  {const fl=car.userData.flap;if(fl)fl.rotation.x+=((DRS.open?-.2:.5)-fl.rotation.x)*Math.min(1,dt*14)}
  const w=car.userData.wheels;w[0].rotation.y=w[1].rotation.y=st.steer*.35;const wsp=Math.sign(st.v)*Math.min(Math.abs(st.v),7.5)/.36;for(const p of w)p.children[0].rotation.x+=wsp*dt;
- sun.position.set(st.x+SUNO.x,SUNO.y,st.z+SUNO.z);sky.position.copy(camera.position);sun.target.position.set(st.x,0,st.z);
+ sun.position.set(st.x+SUNO.x,SUNO.y+car.position.y,st.z+SUNO.z);sky.position.copy(camera.position);sun.target.position.set(st.x,car.position.y,st.z);
  raceFrame(dt);ghostFrame(dt);smoke(dt);
  updateRemote(dt,now);
  updateCamera(dt);
@@ -1351,7 +1386,7 @@ function weatherFrame(dt){if(wx!=2||!rainMesh)return;const a=rainMesh.geometry.a
  for(let i=0;i<RAINN;i++){const q=P[i];q[1]-=dt*22;if(q[1]<-2)q[1]+=30;let x=q[0],z=q[2];
   const k=i*6;a[k]=cx+x;a[k+1]=cy+q[1]-6;a[k+2]=cz+z;a[k+3]=cx+x+.05;a[k+4]=cy+q[1]-6.7;a[k+5]=cz+z}
  rainMesh.geometry.attributes.position.needsUpdate=true;
- if(gfx==0||(sprT-=dt)>0)return;sprT=.05;
+ return;
  const src=[{x:st.x,z:st.z,h:st.h,v:st.v}];for(const c of race.ai)src.push({x:c.mesh.position.x,z:c.mesh.position.z,h:c.mesh.rotation.y,v:c.v});
  for(const c of src){if(c.v<18)continue;const dx=c.x-cx,dz=c.z-cz;if(dx*dx+dz*dz>140*140)continue;const fx=Math.sin(c.h),fz=Math.cos(c.h);
   const s=SMOKE[smI];smI=(smI+1)%SMOKE.length;s.position.set(c.x-fx*2.6+(Math.random()-.5)*1.2,.5,c.z-fz*2.6+(Math.random()-.5)*1.2);s.userData.life=.75;s.visible=true}}
@@ -1402,8 +1437,8 @@ place(N-3);
 /* ---------- Forsidebilder, laget med spillets egne biler og baner ---------- */
 const shotCam=new THREE.PerspectiveCamera(46,1.6,.1,5000);
 const SHOT={};let shotTrack=-1,shotCol=-1;
-function wpt(i,f,sd,up){i=((i%N)+N)%N;const p=pts[i],t=tan[i],n=nor[i];return new THREE.Vector3(p.x+t.x*f+n.x*sd,up,p.z+t.z*f+n.z*sd)}
-function putCar(m,i,sd){i=((i%N)+N)%N;const p=pts[i],n=nor[i];m.position.set(p.x+n.x*sd,0,p.z+n.z*sd);m.rotation.set(0,head[i],0);m.updateMatrixWorld(true)}
+function wpt(i,f,sd,up){i=((i%N)+N)%N;const p=pts[i],t=tan[i],n=nor[i],x=p.x+t.x*f+n.x*sd,z=p.z+t.z*f+n.z*sd;return new THREE.Vector3(x,up+hAt(x,z),z)}
+function putCar(m,i,sd){i=((i%N)+N)%N;const p=pts[i],n=nor[i],x=p.x+n.x*sd,z=p.z+n.z*sd;m.position.set(x,hAt(x,z),z);m.rotation.set(-Math.atan(slopeAt(x,z,head[i])),head[i],0,'YXZ');m.updateMatrixWorld(true)}
 function cornerIdx(){let b=0,bk=0;for(let i=0;i<N;i+=3){const k=Math.abs(curv[i]);if(k>bk){bk=k;b=i}}return b}
 function straightIdx(){let b=0,bs=1e9;for(let i=0;i<N;i+=8){let s=0;for(let j=-40;j<=40;j+=4)s+=Math.abs(curv[((i+j)%N+N)%N]);if(s<bs){bs=s;b=i}}return b}
 function snap(cars,camP,look,fov,W,H){
